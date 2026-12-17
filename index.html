@@ -44,6 +44,9 @@ button.sw.on{background:#3fae5a}button.sw.on::after{left:30px}
 #howto{text-align:left;margin-top:12px;background:var(--soft);border-radius:16px;padding:10px 14px;color:var(--ink)}
 #howto summary{font:19px/1.2 'Lilita One',sans-serif;cursor:pointer}
 #howto li{margin:6px 0;font-weight:700;font-size:14px}
+#bug textarea,#bug input{width:100%;font:16px/1.4 Nunito,sans-serif;font-weight:700;color:var(--ink);border:2px solid #d4cbf3;border-radius:14px;padding:10px 12px;margin-top:8px;background:#fff;-webkit-user-select:text;user-select:text;touch-action:auto}
+#bug textarea{height:120px;resize:none}#bug textarea:focus,#bug input:focus{outline:none;border-color:var(--blue)}
+#bug .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 button.danger{background:#ef4444;box-shadow:0 5px 0 #a51d1d;color:#fff}
 #right{text-align:right;font-weight:900;font-size:15px}
 #wind{font:18px/1 'Lilita One',sans-serif;color:#fff;min-height:18px;margin-top:4px}
@@ -245,10 +248,21 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
       <li>Keep climbing: the gloom below gets faster the higher you go.</li>
       <li>Daily Climb: same tower for everyone, 3 tries, a new world every day.</li>
     </ul></details>
-    <button class="b2" id="sBug">Report a problem<small>copies info to send to the creator</small></button>
+    <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
     <button id="setBack">Back</button>
     <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Your progress is saved on this device. No account needed, and the game doesn't collect personal info.</p>
+  </div>
+</div>
+<div class="ov" id="bug" hidden>
+  <div class="card">
+    <h2>Report a problem</h2>
+    <p class="small" style="text-align:left">Tell us what went wrong: what you tapped and what happened. Your phone type and game version are sent too, so we can fix it.</p>
+    <textarea id="bugMsg" maxlength="1500" placeholder="Example: after I died, the Menu button didn't do anything"></textarea>
+    <input id="bugWho" maxlength="60" placeholder="Your name or @ (optional)" autocomplete="off">
+    <input class="hp" id="bugHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button id="bugSend">Send</button>
+    <button class="b3" id="bugBack">Back</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -911,7 +925,8 @@ function endRun(){
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
   lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
 }
-const VERSION='1.2';
+const VERSION='1.3';
+const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
 const STORE=false;/* true only in the App Store build, where token packs are real purchases */
@@ -927,7 +942,7 @@ async function copy(t,msg='Copied! Paste it to your friends'){try{await navigato
 /* ---------- menu ---------- */
 function showMenu(){
   mode='menu';st=null;paused=false;
-  for(const id of['hud','hint','over','shop','prof','pause','set'])$(id).hidden=true;$('menu').hidden=false;
+  for(const id of['hud','hint','over','shop','prof','pause','set','bug'])$(id).hidden=true;$('menu').hidden=false;
   try{menuFill()}catch(e){logErr(e)}
 }
 function menuFill(){setMusic('menu');applyVol();
@@ -1022,9 +1037,20 @@ $('bSet').onclick=()=>{unlockAudio();openSet('menu');beep(600,.05,'triangle')};$
 $('setBack').onclick=()=>{$('set').hidden=true;if(setFrom==='pause')$('pause').hidden=false;else showMenu()};
 for(const k of['mus','sfx','vib'])$('sw'+k[0].toUpperCase()+k.slice(1)).onclick=()=>{unlockAudio();save.set[k]=save.set[k]?0:1;store();renderSet();applyVol();if(k==='sfx'&&save.set.sfx)beep(660,.08,'triangle');if(k==='vib'&&save.set.vib)buzz(30)};
 $('ver').textContent=VERSION;
-$('sBug').onclick=()=>{let errs=[];try{errs=JSON.parse(localStorage.getItem('fling.err')||'[]')}catch(e){}
-  const info='FLING UP! problem report\nVersion '+VERSION+'\nDevice: '+navigator.userAgent+'\nScreen: '+innerWidth+'x'+innerHeight+'\nRuns: '+save.runs+'\nErrors: '+(errs.length?errs.map(x=>x.t+' '+x.m).join('\n'):'none')+'\nWhat happened: ';
-  copy(info,'Copied! Paste it in a message to the creator and say what went wrong')};
+function bugInfo(){let errs=[];try{errs=JSON.parse(localStorage.getItem('fling.err')||'[]')}catch(e){}
+  return 'Version '+VERSION+'\nDevice: '+navigator.userAgent+'\nScreen: '+innerWidth+'x'+innerHeight+'\nRuns played: '+save.runs+'\nRecent errors: '+(errs.length?'\n'+errs.map(x=>x.t+' '+x.m).join('\n'):'none')}
+$('sBug').onclick=()=>{$('set').hidden=true;$('bug').hidden=false;$('bugSend').disabled=false;$('bugSend').textContent='Send';setTimeout(()=>$('bugMsg').focus(),300)};
+$('bugBack').onclick=()=>{$('bug').hidden=true;$('set').hidden=false};
+$('bugSend').onclick=async()=>{const msg=$('bugMsg').value.trim();if(msg.length<3){toast('Type what went wrong first');return}
+  if($('bugHp').value)return;
+  const last=+localStorage.getItem('fling.bugT')||0;if(Date.now()-last<60000){toast('Thanks! Please wait a minute before sending another');return}
+  const body='What happened:\n'+msg+'\n\nFrom: '+($('bugWho').value.trim()||'anonymous')+'\n\n'+bugInfo();
+  if(!REPORT_KEY){copy('FLING UP! problem report\n'+body,'Reports are not set up yet, so the report was copied instead');return}
+  $('bugSend').disabled=true;$('bugSend').textContent='Sending...';
+  try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:REPORT_KEY,subject:'FLING UP! problem report',from_name:'FLING UP! player',message:body,botcheck:''})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false)throw new Error(j.message||('HTTP '+r.status));
+    localStorage.setItem('fling.bugT',Date.now());$('bugMsg').value='';$('bugWho').value='';$('bug').hidden=true;$('set').hidden=false;toast('Sent! Thanks for helping make the game better');beep(880,.1,'triangle',.1)}
+  catch(e){logErr(e);$('bugSend').disabled=false;$('bugSend').textContent='Send';toast('Could not send. Check your internet and try again')}};
 let resetArm=0;$('sReset').onclick=()=>{if(Date.now()-resetArm<4000){try{localStorage.removeItem(KEY)}catch(e){}location.reload();return}
   resetArm=Date.now();$('sReset').className='danger';$('sReset').textContent='Tap again to erase everything';beep(160,.12,'square',.06)};
 $('bShop').onclick=openShop;$('bProf').onclick=openProfile;$('pBack').onclick=showMenu;

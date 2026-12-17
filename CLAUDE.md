@@ -59,7 +59,7 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.
    - Add playflingup.com to Firebase Auth's authorized domains.
 2. Later:
-   - a "Report a bug" button
+   - Report form is built (Web3Forms, `REPORT_KEY` in index.html; empty key = copy fallback). Owner still needs to paste the key.
    - online leaderboards
    - a CrazyGames build with rewarded ads
    - an App Store version (Capacitor, real in-app purchases, haptics)

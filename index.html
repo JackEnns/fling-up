@@ -25,7 +25,8 @@
 :root{color-scheme:light;--ink:#1b1340;--pink:#ff4f9a;--yel:#ffd23f;--blue:#4b6bff;--soft:#f3efff;--mute:#5b5480}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#5ec8ff;font:16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#5ec8ff;font:16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;width:100%}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:#fff;text-shadow:0 3px 0 #1b1340,0 0 8px rgba(27,19,64,.55)}
 #score{font:44px/1 'Lilita One',sans-serif;transition:transform .12s}
@@ -45,7 +46,7 @@ button.danger{background:#ef4444;box-shadow:0 5px 0 #a51d1d;color:#fff}
 #right{text-align:right;font-weight:900;font-size:15px}
 #wind{font:18px/1 'Lilita One',sans-serif;color:#fff;min-height:18px;margin-top:4px}
 #combo{font:22px/1 'Lilita One',sans-serif;color:var(--yel);opacity:0;transition:opacity .2s}
-.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);background:rgba(27,19,64,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5;overflow:auto;touch-action:pan-y}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);background:rgba(27,19,64,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
 .card{width:100%;max-width:400px;margin:auto;background:#fff;border-radius:28px;padding:22px 18px 18px;box-shadow:0 10px 0 rgba(27,19,64,.25);text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.6) translateY(40px);opacity:0}}
 h1{font:64px/1 'Lilita One',sans-serif;margin:0;color:var(--pink);letter-spacing:1px;text-shadow:0 5px 0 var(--ink)}
@@ -483,6 +484,9 @@ const score=()=>heightM()+st.bonus;
 /* ---------- input ---------- */
 let down=null;
 const pt=e=>({x:e.clientX/S,y:e.clientY/S});
+/* stop the browser from pulling the page down (refresh / close) while you aim */
+document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.ov'))e.preventDefault()},{passive:false});
+cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 cv.addEventListener('pointerdown',e=>{unlockAudio();if(mode!=='play'||!st||st.dead||paused)return;down=pt(e);st.aimL=0;if(st.p.on)st.aim={x:0,y:0}});
 addEventListener('pointermove',e=>{if(!down||!st||!st.p.on||paused)return;const q=pt(e);st.aim={x:q.x-down.x,y:q.y-down.y};
   const lv=Math.min(9,Math.floor(Math.hypot(st.aim.x,st.aim.y)/18));if(lv!==st.aimL){if(lv>st.aimL)beep(260+lv*55,.045,'triangle',.05+lv*.004,30);st.aimL=lv;if(lv===9)buzz(6)}});

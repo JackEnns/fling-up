@@ -28,6 +28,13 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - Keep the game original: no copying of other games' names or art.
 
 ## Next up
+**Agreed plan for keeping players hooked.** The owner picked these; wait for "build 3, 4, 5" before starting. No battle pass: the owner thinks it doesn't fit a small game.
+- **Daily missions:** 3 tasks a day that reset at midnight, plus a bonus for finishing all 3. They can point at the other features.
+- **Endless zones:** the sky changes with height (night, then space, then a secret zone), giving players something to brag about.
+- **Character mastery:** level each character 1-10 by playing with it, unlocking color variants and titles.
+- **Friends:** a Daily leaderboard, ghost races and a weekly crown. These come after Firebase accounts.
+- Rejected for now: abilities, and upgrades that change gameplay.
+
 1. **Accounts with Firebase** (owner is creating the project and will paste the `firebaseConfig`).
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.
    - Add playflingup.com to Firebase Auth's authorized domains.

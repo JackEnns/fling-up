@@ -98,6 +98,21 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 #hero{width:120px;height:120px;display:block;margin:4px auto -6px}
 #big{font:84px/1 'Lilita One',sans-serif;color:var(--pink);text-shadow:0 5px 0 var(--ink);margin:4px 0}
 .badge{display:inline-block;background:var(--yel);padding:4px 12px;border-radius:99px;font-weight:900;animation:bob 1s infinite;margin-top:6px}
+#mis{margin-top:12px;background:var(--soft);border-radius:18px;padding:10px 12px;text-align:left}
+#mis .mh{display:flex;justify-content:space-between;align-items:baseline;font:17px/1.2 'Lilita One',sans-serif;margin-bottom:4px}
+#mis .mh span{font:800 13px Nunito,sans-serif;color:var(--mute)}
+.mr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:13px;font-weight:800;line-height:1.2}
+.mr>i{flex:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #d4cbf3;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff}
+.mr.ok>i{background:#3fae5a;border-color:#3fae5a}
+.mr>span{flex:1}.mr small{display:block;height:5px;background:#e2dcff;border-radius:9px;margin-top:4px;overflow:hidden}.mr small b{display:block;height:100%;background:var(--pink);border-radius:9px}
+.mr.ok>span{color:var(--mute);text-decoration:line-through}.mr.ok small b{background:#3fae5a}
+.mr em{font-style:normal;flex:none;display:flex;align-items:center;gap:3px;font-size:13px}
+#misB{font-size:12px;font-weight:800;color:var(--mute);margin-top:2px}
+#eRuns b{color:#3fae5a}
+.ml{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:8px 10px;margin-bottom:6px;text-align:left;font-size:13px;font-weight:800}
+.ml span{flex:1}.ml small{display:block;color:var(--mute);font-weight:700}
+.ml .mb{display:block;height:5px;background:#e2dcff;border-radius:9px;margin-top:4px;overflow:hidden}.ml .mb i{display:block;height:100%;background:var(--pink)}
+#pTitle{font-weight:900;color:var(--mute);font-size:14px;margin-top:-2px}
 #earn{margin:14px 0 4px;background:var(--soft);border-radius:18px;padding:12px}
 #earnN{font:30px/1 'Lilita One',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
 #shop .card{max-width:460px;padding:18px 14px 14px}
@@ -152,6 +167,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <button id="bPlay" hidden>Play<small>Pull back &amp; let go to fling</small></button>
     <button id="bDaily"><span id="dName">Daily Climb</span><small id="tries"></small></button>
     <div class="row"><button class="b2" id="bEndless">Endless<small>classic sky · 1x</small></button><button class="b4" id="bShop">Shop<small>characters</small></button></div>
+    <div id="mis"><div class="mh">Today's missions<span id="misN"></span></div><div id="misL"></div><div id="misB"></div></div>
     <div class="small" id="tmr"></div>
   </div>
 </div>
@@ -160,6 +176,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
   <div class="card">
     <div class="head"><h2>Profile</h2><span class="chip"><i class="coin"></i><span id="pTok">0</span></span></div>
     <div id="pRank">Rookie</div>
+    <div id="pTitle"></div>
     <div class="bar"><i id="rankbar"></i></div>
     <div class="small" id="ranknext"></div>
     <div class="stats"><div><b id="pBest">0</b>best score</div><div><b id="pHigh">0</b>highest m</div><div><b id="pStreak">0</b>daily streak</div></div>
@@ -169,6 +186,12 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <h3 id="wTitle">Worlds</h3>
     <p class="small" style="text-align:left;margin:-4px 0 8px">Play a world's Daily Climb to collect it. Reach 250 m there for a gold ring.</p>
     <div id="wlist"></div>
+    <h3 id="zTitle">Endless zones</h3>
+    <p class="small" style="text-align:left;margin:-4px 0 8px">The sky changes as you climb higher in Endless. How far up can you get?</p>
+    <div id="zlist"></div>
+    <h3>Character mastery</h3>
+    <p class="small" style="text-align:left;margin:-4px 0 8px">Every metre you climb levels up the character you're playing. Each level pays tokens. Level 5 unlocks a Gold style and level 10 a Shadow style: tap your equipped character in the Shop to switch.</p>
+    <div id="mlist"></div>
     <button class="b3" id="pBack">Back</button>
   </div>
 </div>
@@ -247,6 +270,7 @@ if(typeof save.runs!=='number')save.runs=save.best>0?1:0;
 if(typeof save.eRuns!=='number')save.eRuns=0;
 if(!save.set||typeof save.set!=='object')save.set={mus:1,sfx:1,vib:1};
 if(!save.ev||typeof save.ev!=='object')save.ev={};
+if(!save.mast||typeof save.mast!=='object')save.mast={};if(!save.style||typeof save.style!=='object')save.style={};if(typeof save.zone!=='number')save.zone=0;
 if(typeof save.rankPaid!=='number')save.rankPaid=0;delete save.rivals;delete save.skin;if(typeof save.tokens!=='number')save.tokens=0;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
@@ -302,6 +326,43 @@ const ERUNS=CHARS.filter(c=>c.runs).sort((a,b)=>a.runs-b.runs);
 const PACKS=[{n:'Handful',t:1200,p:'$0.99',c:1},{n:'Pouch',t:3000,p:'$1.99',b:'+25% extra',c:2},{n:'Chest',t:8000,p:'$4.99',b:'+33% extra',c:3,hot:'Most popular'},{n:'Vault',t:18000,p:'$9.99',b:'+50% extra',c:4},{n:'Mountain',t:40000,p:'$19.99',b:'+67% extra',c:5,hot:'Best value'}];
 CHARS.forEach(c=>c.price=PRICE[c.t]);
 const charOf=id=>CHARS.find(c=>c.id===id)||CHARS[0];
+/* ---------- mastery ---------- */
+const LV=[0,150,400,800,1400,2200,3200,4500,6000,8000];
+const lvOf=x=>{let l=0;for(const t of LV)if(x>=t)l++;return l};
+const VARS={gold:{n:'Gold',lv:5,c:'#ffc83d',trail:'#ffe066'},shadow:{n:'Shadow',lv:10,c:'#2d2552',trail:'#9b5cff'}};
+const sty=ch=>{const v=save.style&&save.style[ch.id],V=VARS[v];return V&&lvOf((save.mast||{})[ch.id]||0)>=V.lv?Object.assign({},ch,{c:V.c,trail:V.trail}):ch};
+const titleOf=(ch,l)=>l>=10?ch.n+' Master':l>=8?ch.n+' Expert':l>=5?ch.n+' Pro':l>=3?ch.n+' Fan':'';
+/* ---------- Endless zones ---------- */
+const ZONES=[[0,'Blue Sky','#5ec8ff'],[150,'Sunset','#ff9ac0'],[380,'Twilight','#7a4ad0'],[650,'Night Sky','#1d1760'],[1000,'Outer Space','#0b0820'],[1500,'Nebula','#a02f9a'],[2200,'The Rift','#ff4f9a']];
+const ZFX=[{},{amb:'sparkle',ac:'#ffe0a3'},{amb:'sparkle',ac:'#ffb3d1'},{amb:'sparkle',ac:'#ffffff',plat:['#e6e9ff','#7a84d6']},{amb:'fall',acs:['#ffffff','#bfe9ff','#ffe066'],plat:['#d9d4ff','#6b5bd6']},{amb:'sparkle',ac:'#ff8fe0',plat:['#ffd6f5','#c34fa0']},{amb:'fall',acs:['#ff4f9a','#ffd23f','#4fd8ff','#7ce35a','#9b5cff'],plat:'rainbow'}];
+const zoneAt=h=>{let z=0;ZONES.forEach((q,i)=>{if(h>=q[0])z=i});return z};
+/* ---------- daily missions ---------- */
+const MIS=[
+ {k:'perf',t:[3,5,8],run:1,x:n=>'Land '+n+' PERFECTs in one run'},
+ {k:'chain',t:[2,3,4],run:1,x:n=>'Get a PERFECT x'+n+' chain'},
+ {k:'stars',t:[20,40,70],x:n=>'Collect '+n+' stars'},
+ {k:'endh',t:[150,300,500],run:1,x:n=>'Reach '+n+' m in Endless'},
+ {k:'dayh',t:[80,150,250],run:1,x:n=>'Reach '+n+' m in the Daily Climb'},
+ {k:'spring',t:[2,4,7],x:n=>'Bounce on '+n+' super springs'},
+ {k:'runs',t:[3,5,8],x:n=>'Play '+n+' runs'},
+ {k:'climb',t:[400,900,1800],x:n=>'Climb '+n+' m in total'},
+ {k:'zone',t:[1,2,3],run:1,x:n=>'Reach '+ZONES[n][1]+' in Endless'},
+ {k:'combo',t:[3,5,7],run:1,x:n=>'Grab '+n+' stars in one flight'}];
+const MREW=[25,40,60],MALL=75;
+function misToday(){const d=today(),r=rngFrom('mis'+d),pool=MIS.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const lv=[0,1,2];for(let i=2;i>0;i--){const j=Math.floor(r()*(i+1));[lv[i],lv[j]]=[lv[j],lv[i]]}
+  return pool.slice(0,3).map((m,i)=>({m,lv:lv[i],n:m.t[lv[i]],rew:MREW[lv[i]]}))}
+function misState(){if(!save.mis||save.mis.d!==today())save.mis={d:today(),p:[0,0,0],done:[0,0,0],all:0};return save.mis}
+function misAdd(k,v){const S=misState(),L=misToday();let hit=0;
+  L.forEach((q,i)=>{if(q.m.k!==k||S.done[i])return;S.p[i]=q.m.run?Math.max(S.p[i],v):S.p[i]+v;
+    if(S.p[i]>=q.n){S.done[i]=1;hit=1;save.tokens+=q.rew;if(st){st.misTok=(st.misTok||0)+q.rew;(st.misDone=st.misDone||[]).push(q.m.x(q.n)+' +'+q.rew);
+      if(mode==='play'){floatT(WW/2,st.p.y-150,'MISSION DONE!','#7ce35a',30);floatT(WW/2,st.p.y-122,'+'+q.rew+' tokens','#ffd23f',20)}}
+      [659,880,1175].forEach((f,j)=>setTimeout(()=>beep(f,.1,'triangle',.1),j*70));buzz(15)}});
+  if(hit&&S.done.every(x=>x)&&!S.all){S.all=1;save.tokens+=MALL;if(st){st.misTok=(st.misTok||0)+MALL;(st.misDone=st.misDone||[]).push('All 3 missions +'+MALL)}setTimeout(()=>toast('All missions done! +'+MALL+' bonus tokens'),700)}
+  if(hit)store()}
+function renderMis(){const S=misState(),L=misToday();const n=S.done.filter(x=>x).length;$('misN').textContent=n+'/3';
+  $('misL').innerHTML=L.map((q,i)=>{const ok=S.done[i],pr=Math.min(q.n,S.p[i]);return'<div class="mr'+(ok?' ok':'')+'"><i>'+(ok?'✓':'')+'</i><span>'+q.m.x(q.n)+(ok?'':'<small><b style="width:'+(100*pr/q.n)+'%"></b></small>')+'</span><em><i class="coin"></i>'+q.rew+'</em></div>'}).join('');
+  $('misB').textContent=S.all?'All done! New missions tomorrow.':'Finish all 3 for +'+MALL+' bonus tokens. New missions every day.'}
 if(!CHARS.some(c=>c.id===save.char))save.char='blobby';
 const fmt=n=>n.toLocaleString('en-US');
 
@@ -441,9 +502,9 @@ function newRun(m){
   let day=today();
   if(m==='daily'){const d=save.daily[day]||{tries:0,best:0,h:0};if(d.tries>=3){showMenu();return}d.tries++;save.daily[day]=d;store()}
   runMode=m;mode='play';setMusic('play');rand=m==='daily'?rngFrom('fling-'+day):rngFrom('e'+Math.random());
-  W=m==='daily'?worldFor(new Date()):WORLDS[0];G=W.g||2000;
+  W=m==='daily'?worldFor(new Date()):Object.assign({},WORLDS[0],{zone:1,bg:WORLDS[0].bg.concat([[1500,'#2a0b4a','#7a1f8a'],[1900,'#14052e','#4a1060']])});G=W.g||2000;
   st={p:{x:WW/2,y:0,vx:0,vy:0,on:null,sq:1,look:-Math.PI/2,blink:2},plats:[],stars:[],cam:-VH*0.62,
-      voidY:VH*0.55,t:0,maxH:0,bonus:0,starN:0,flight:0,perfect:0,lastPlat:null,dead:false,aim:null,fired:0,trailT:0,miles:{},day,dayN:dayNum(),mets:[],metT:3,mr:rngFrom('met'+day),ambT:0,wind:0};
+      voidY:VH*0.55,t:0,maxH:0,bonus:0,starN:0,flight:0,perfect:0,lastPlat:null,dead:false,aim:null,fired:0,trailT:0,miles:{},day,dayN:dayNum(),mets:[],metT:3,mr:rngFrom('met'+day),ambT:0,wind:0,zone:0,pc:0,misTok:0,misDone:[]};
   st.plats.push({x:WW/2-80,y:R,w:160,type:'n',vx:0,cr:-1,id:0,fall:0});
   st.p.on=st.plats[0];
   st.topY=R;st.pid=1;st.prevC=WW/2;
@@ -528,14 +589,15 @@ function update(dt){
       if(pl.fall>0||(pl.type==='g'&&!ghostOn(pl)))continue;
       if(py+R<=pl.y+2&&p.y+R>=pl.y&&p.x>pl.x-R*.6&&p.x<pl.x+pl.w+R*.6){land(pl);break}
     }
-    for(const s of st.stars){if(!s.got&&Math.hypot(s.x-p.x,s.y-p.y)<R+16){s.got=true;st.flight++;st.starN++;const pts=5*st.flight*(W.starX||1);st.bonus+=pts;
+    for(const s of st.stars){if(!s.got&&Math.hypot(s.x-p.x,s.y-p.y)<R+16){s.got=true;st.flight++;st.starN++;misAdd('stars',1);misAdd('combo',st.flight);const pts=5*st.flight*(W.starX||1);st.bonus+=pts;
       floatT(s.x,s.y-10,'+'+pts,'#ffd23f',22+Math.min(18,st.flight*3));puff(s.x,s.y,10,'#ffd23f',220);beep(700+Math.min(8,st.flight)*120,.12,'sine',.12);buzz(8);updHud()}}
-    const tr=charOf(save.char).trail;
+    const tr=sty(charOf(save.char)).trail;
     if(tr){st.trailT-=dt;if(st.trailT<=0){st.trailT=tr==='fire'?.012:.025;parts.push({x:p.x+(Math.random()-.5)*10,y:p.y+(Math.random()-.5)*10,vx:(Math.random()-.5)*30,vy:tr==='fire'?-40:10,l:.45,c:trailCol(tr),r:tr==='fire'?6:4,g:tr==='fire'?-200:0})}}
   }
   p.sq+=(1-p.sq)*Math.min(1,dt*12);
   p.blink-=dt;if(p.blink<-.12)p.blink=1.5+Math.random()*3;
-  const h=-p.y/20;if(h>st.maxH){st.maxH=h;updHud();
+  const h=-p.y/20;if(h>st.maxH){st.maxH=h;updHud();misAdd(runMode==='endless'?'endh':'dayh',Math.floor(h));
+    if(W.zone){const z=zoneAt(h);if(z>st.zone){st.zone=z;enterZone(z,p)}}
     for(const m of MILES)if(h>=m[0]&&!st.miles[m[0]]){st.miles[m[0]]=1;floatT(WW/2,p.y-70,m[0]+' m!  +'+m[1]*tokMult(),'#ffd23f',30);beep(659,.1,'square',.08);setTimeout(()=>beep(988,.18,'square',.08),100);buzz(20)}}
   const target=Math.min(st.cam,p.y-VH*.6);st.cam+=(target-st.cam)*Math.min(1,dt*5);
   if(st.fired>0)st.voidY=Math.min(st.voidY-Math.min(150,45+st.maxH*.1)*(W.lava||1)*dt,st.cam+VH+120);
@@ -553,6 +615,9 @@ function update(dt){
   if(!st.dead&&(p.y-R>st.voidY||p.y-R>st.cam+VH+60))die();
   gen();
 }
+function enterZone(z,p){Object.assign(W,ZFX[z]);const first=z>(save.zone||0);if(first){save.zone=z;store()}
+  floatT(WW/2,p.y-190,first?'NEW ZONE!':'ZONE',first?'#ffd23f':'#ffffff',first?24:18);floatT(WW/2,p.y-160,ZONES[z][1].toUpperCase(),'#ffffff',36);
+  [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.09),i*80));buzz([15,30,15]);$('mode').textContent='Endless · '+ZONES[z][1];misAdd('zone',z)}
 function superJump(p,pl){
   const up=st.plats.filter(q=>q.y<pl.y-20&&q.fall===0&&q.type!=='s').sort((a,b)=>b.y-a.y);
   const tg=up.find((q,i)=>i>=2&&q.type==='n')||up[Math.min(2,up.length-1)];
@@ -564,18 +629,18 @@ function land(pl){
   const p=st.p,ivx=p.vx;p.on=pl;p.vy=0;p.vx=0;p.y=pl.y-R;p.sq=1.5;p.slide=W.ice&&pl.type!=='s'?ivx*.35:0;p.x=Math.max(pl.x-R*.4,Math.min(pl.x+pl.w+R*.4,p.x));
   puff(p.x,pl.y,8,'#fff',140);beep(150,.12,'sine',.14,-90);
   if(pl.type==='s'&&!pl.used){pl.used=1;const v=superJump(p,pl);p.on=null;p.vx=v[0];p.vy=v[1];p.sq=.5;st.flight=0;
-    beep(400,.25,'sine',.15,900);shake=6;floatT(p.x,p.y-30,'SUPER JUMP!','#7ce35a',28);buzz(15);return}
+    misAdd('spring',1);beep(400,.25,'sine',.15,900);shake=6;floatT(p.x,p.y-30,'SUPER JUMP!','#7ce35a',28);buzz(15);return}
   if(pl.type==='c'&&pl.cr<0)pl.cr=0;
   if(pl!==st.lastPlat&&pl.y<(st.lastPlat?st.lastPlat.y:1e9)){
     const off=Math.abs(p.x-(pl.x+pl.w/2))/pl.w;
-    if(off<.14){st.perfect++;const pts=3*st.perfect*(W.perfX||1);st.bonus+=pts;floatT(p.x,p.y-40,'PERFECT'+(st.perfect>1?' x'+st.perfect:''),'#ffd23f',26+Math.min(16,st.perfect*3));beep(880,.1,'triangle',.12);setTimeout(()=>beep(1175,.14,'triangle',.12),80);buzz(12)}
+    if(off<.14){st.perfect++;st.pc++;misAdd('perf',st.pc);misAdd('chain',st.perfect);const pts=3*st.perfect*(W.perfX||1);st.bonus+=pts;floatT(p.x,p.y-40,'PERFECT'+(st.perfect>1?' x'+st.perfect:''),'#ffd23f',26+Math.min(16,st.perfect*3));beep(880,.1,'triangle',.12);setTimeout(()=>beep(1175,.14,'triangle',.12),80);buzz(12)}
     else{st.perfect=0;beep(220,.08,'sine',.1)}
   }else beep(180,.06,'sine',.08);
   st.lastPlat=pl;updHud();
 }
 function die(){
   st.dead=true;st.aim=null;slow=.25;shake=16;buzz([40,60,80]);
-  crashSound();puff(st.p.x,Math.min(st.p.y,st.cam+VH-20),30,charOf(save.char).c,300);
+  crashSound();puff(st.p.x,Math.min(st.p.y,st.cam+VH-20),30,sty(charOf(save.char)).c,300);
   setTimeout(endRun,900);
 }
 
@@ -678,7 +743,7 @@ function drawChar(g,ch,t,look,blink){
 /* ---------- drawing ---------- */
 const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
 const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'};
-function bgAt(h){const BG=W.bg;let i=0;while(i<BG.length-1&&h>BG[i+1][0])i++;if(i===BG.length-1)return[BG[i][1],BG[i][2],Math.max(W.night||0,h>300?1:0)];const a=BG[i],b=BG[i+1],t=(h-a[0])/(b[0]-a[0]);return[mix(a[1],b[1],t),mix(a[2],b[2],t),Math.max(W.night||0,Math.min(1,(h-300)/500))]}
+function bgAt(h){if(W.zone&&h>=2200){const q=(st?st.t:0)*25;return['hsl('+(q%360)+',70%,22%)','hsl('+((q+70)%360)+',75%,38%)',1]}const BG=W.bg;let i=0;while(i<BG.length-1&&h>BG[i+1][0])i++;if(i===BG.length-1)return[BG[i][1],BG[i][2],Math.max(W.night||0,h>300?1:0)];const a=BG[i],b=BG[i+1],t=(h-a[0])/(b[0]-a[0]);return[mix(a[1],b[1],t),mix(a[2],b[2],t),Math.max(W.night||0,Math.min(1,(h-300)/500))]}
 function ghostOn(pl){return Math.sin(st.t*1.1+pl.ph)>-.6}
 function p_on(pl){return st.p.on===pl}
 function ghostSoon(pl){return Math.sin((st.t+.6)*1.1+pl.ph)<=-.6}
@@ -707,7 +772,8 @@ function draw(){
   for(const m of MILES){const y=-m[0]*20;if(y<cam-20||y>cam+VH+20||st.miles[m[0]])continue;ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(0,y,WW,2);ctx.fillText(m[0]+' m · +'+m[1]*tokMult()+' tokens',10,y-6)}
   for(const pl of st.plats){
     let x=pl.x;const y=pl.y;if(pl.cr>=0&&pl.cr<CRUMBLE)x+=Math.sin(pl.cr*70)*(1+pl.cr*2.5);
-    const col={n:W.plat||['#ffffff','#c9c0ef'],g:['#e9fff0','#7cff9a'],m:['#4fd8ff','#2a8fb8'],c:['#ffb36b','#c46a1f'],s:['#7ce35a','#3d9c22']}[pl.type];
+    const zp=W.zone?ZFX[zoneAt(-pl.y/20)].plat:null;
+    const col={n:zp==='rainbow'?['hsl('+((pl.id*47)%360)+',90%,88%)','hsl('+((pl.id*47)%360)+',80%,58%)']:zp||W.plat||['#ffffff','#c9c0ef'],g:['#e9fff0','#7cff9a'],m:['#4fd8ff','#2a8fb8'],c:['#ffb36b','#c46a1f'],s:['#7ce35a','#3d9c22']}[pl.type];
     ctx.globalAlpha=pl.fall>0?Math.max(0,1-pl.fall*2):pl.type==='g'?(p_on(pl)?.95:!ghostOn(pl)?.18:ghostSoon(pl)?.45+.4*Math.sin(tm*30):.95):1;
     if(W.neon&&pl.fall===0){const nc=['#4fd8ff','#ff4f9a','#ffd23f','#7cff9a'][pl.id%4];ctx.shadowColor=nc;ctx.shadowBlur=14;ctx.strokeStyle=nc;ctx.lineWidth=3;rr(x,y,pl.w,16,9);ctx.stroke();ctx.shadowBlur=0}
     if(W.neon&&pl.type==='n'){ctx.fillStyle='rgba(20,8,50,.85)';rr(x,y,pl.w,16,9);ctx.fill()}
@@ -755,7 +821,7 @@ function player(p,tm){
   else{const sp=Math.hypot(p.vx,p.vy),a=Math.atan2(p.vy,p.vx),k=Math.min(.35,sp/3500);ctx.rotate(a);ctx.scale(1+k,1-k*.8);ctx.rotate(-a);p.look=a}
   ctx.scale(sx,sy);
   ctx.fillStyle='rgba(27,19,64,.18)';ctx.beginPath();ctx.ellipse(2,R*.7,R*.9,R*.35,0,0,7);ctx.fill();
-  drawChar(ctx,charOf(save.char),tm,p.look,p.blink<0);
+  drawChar(ctx,sty(charOf(save.char)),tm,p.look,p.blink<0);
   ctx.restore();
 }
 
@@ -786,7 +852,7 @@ function preview(c,ch,t,bounce,zoom=84){
   g.fillStyle='rgba(27,19,64,.15)';g.beginPath();g.ellipse(0,R+2+b,R*.9*(1-b/30),4,0,0,7);g.fill();
   drawChar(g,ch,t,Math.sin(t*.8)*.6-Math.PI/2+Math.PI/2*Math.sin(t*.5),(t%4)>3.85);
 }
-function drawHero(t){preview($('hero'),charOf(save.char),t,true,62)}
+function drawHero(t){preview($('hero'),sty(charOf(save.char)),t,true,62)}
 
 /* ---------- tokens ---------- */
 function tokensFor(h,daily){const base=Math.floor(h/20),mil=MILES.filter(m=>h>=m[0]).reduce((a,m)=>a+m[1],0);const mult=daily?(W.tok||2):1;return{base:base*mult,mil:mil*mult,total:(base+mil)*mult}}
@@ -808,12 +874,13 @@ function endRun(){
   const oldRank=rankNow();
   if(s>save.best){save.best=s;isNew=true}
   if(h>(save.bestH||0))save.bestH=h;
-  save.runs++;let eUnlock=null;
+  save.runs++;let eUnlock=null;misAdd('runs',1);misAdd('climb',h);
+  const cid=save.char,cx0=save.mast[cid]||0,cl0=lvOf(cx0);save.mast[cid]=cx0+h;const cl1=lvOf(save.mast[cid]);let mTok=0;for(let l=cl0+1;l<=cl1;l++)mTok+=20*l;
   if(!isDaily&&h>=ECOUNT){save.eRuns++;for(const c of ERUNS)if(save.eRuns>=c.runs&&!save.owned.includes(c.id)){save.owned.push(c.id);eUnlock=c}}
   const tk=tokensFor(h,isDaily);let bonus=0,rankBonus=0;
   const nr=rankOf(save.best);while(save.rankPaid<nr){save.rankPaid++;rankBonus+=RANKS[save.rankPaid][2]}
   if(save.bonusDay!==k){bonus=20+5*Math.min(6,save.streak);save.bonusDay=k}
-  const before=save.tokens;save.tokens+=tk.total+bonus+rankBonus;
+  const before=save.tokens-st.misTok;save.tokens+=tk.total+bonus+rankBonus+mTok;
   store();
   $('hud').hidden=true;$('hint').hidden=true;setMusic('menu');applyVol();
   if(isNew&&save.best>0)for(let i=0;i<70;i++)parts.push({x:Math.random()*WW,y:st.cam-20-Math.random()*200,vx:(Math.random()-.5)*140,vy:60+Math.random()*120,g:120,l:2+Math.random()*1.5,r:3+Math.random()*3,c:['#ff4f9a','#ffd23f','#4fd8ff','#7ce35a','#9b5cff'][i%5]});
@@ -821,19 +888,23 @@ function endRun(){
   $('oDet').textContent=h+' m high · '+st.starN+' stars';
   const newRank=rankNow();
   $('oNew').innerHTML=newRank>oldRank?'<span class="badge">RANK UP: '+RANKS[newRank][1]+'! +'+rankBonus+' tokens</span>':isNew&&save.best>0?'<span class="badge">NEW BEST!</span>':'';
-  const why=[tk.base+' climb'];if(tk.mil)why.push(tk.mil+' milestones');if(isDaily)why.push(tokMult()+'x '+W.n);if(bonus)why.push(bonus+' daily bonus');if(rankBonus)why.push(rankBonus+' rank up');
+  const why=[tk.base+' climb'];if(tk.mil)why.push(tk.mil+' milestones');if(isDaily)why.push(tokMult()+'x '+W.n);if(bonus)why.push(bonus+' daily bonus');if(st.misTok)why.push(st.misTok+' missions');if(mTok)why.push(mTok+' mastery');if(rankBonus)why.push(rankBonus+' rank up');
   $('eWhy').textContent=why.join(' · ');
   const goal=nextGoal();
   if(goal){$('eGoal').textContent=save.tokens>=goal.price?'You can buy '+goal.n+' now!':fmt(goal.price-save.tokens)+' more for '+goal.n;
     $('goalbar').style.width=Math.min(100,100*before/goal.price)+'%';setTimeout(()=>$('goalbar').style.width=Math.min(100,100*save.tokens/goal.price)+'%',300)}
   else{$('eGoal').textContent='You own every character!';$('goalbar').style.width='100%'}
   const ne=ERUNS.find(c=>!save.owned.includes(c.id));
-  $('eRuns').textContent='';
+  {const ch=charOf(cid),nx=LV[cl1],lines=[];
+    if(cl1>cl0){const u=Object.values(VARS).find(v=>v.lv===cl1);lines.push('<b>LEVEL UP!</b> '+ch.n+' is now Lv '+cl1+(u?' · '+u.n+' style unlocked!':'')+(titleOf(ch,cl1)!==titleOf(ch,cl0)&&titleOf(ch,cl1)?' · Title: '+titleOf(ch,cl1):''))}
+    else lines.push(ch.n+' Lv '+cl1+(cl1>=10?' · MAX':' · '+(nx-save.mast[cid])+' m to Lv '+(cl1+1)));
+    for(const t of st.misDone)lines.push('<b>✓</b> '+t);
+    $('eRuns').innerHTML=lines.join('<br>')}
   if(eUnlock)setTimeout(()=>{toast(eUnlock.runs+' Endless runs! You unlocked '+eUnlock.n+'!');buzz([20,40,20]);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'square',.08),i*90))},1300);
   if(isDaily){const left=st.day===today()?3-save.daily[st.day].tries:0;$('bAgain').disabled=left<=0;$('bAgain').innerHTML=left>0?'Again<small>'+left+' tr'+(left>1?'ies':'y')+' left</small>':'Done today'}
   else{$('bAgain').disabled=false;$('bAgain').textContent='Again'}
   $('over').hidden=false;
-  const big=$('big'),eT=$('eTok'),gain=tk.total+bonus+rankBonus,t0=performance.now();
+  const big=$('big'),eT=$('eTok'),gain=tk.total+bonus+rankBonus+mTok+st.misTok,t0=performance.now();
   const tick=n=>{const q=Math.min(1,(n-t0)/900),e=1-Math.pow(1-q,3);big.textContent=Math.round(s*e);eT.textContent='+'+Math.round(gain*e);if(q<1){if(Math.random()<.4)beep(500+q*700,.03,'square',.04);requestAnimationFrame(tick)}else beep(1046,.2,'triangle',.12)};
   requestAnimationFrame(tick);
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
@@ -856,7 +927,7 @@ function showMenu(){setMusic('menu');
   const r=rankNow();$('bProf').textContent=RANKS[r][1]+' ›';$('mTok').textContent=fmt(save.tokens);
   if(!(save.lastDay===today()||save.lastDay===yesterday()))save.streak=0;
   W=WORLDS[0];const tw=worldFor(new Date()),tm2=new Date();tm2.setDate(tm2.getDate()+1);const nw=worldFor(tm2);
-  $('bPlay').hidden=true;
+  $('bPlay').hidden=true;renderMis();
   const d=save.daily[today()];
   const left=3-(d?d.tries:0);$('bDaily').disabled=left<=0;
   const hc=tw.evKey&&CHARS.find(c=>c.hol===tw.id);
@@ -876,6 +947,12 @@ function openProfile(){
   $('ranks').innerHTML=RANKS.map((k,i)=>'<li class="'+(i<=r?'got':'')+(i===r?' cur':'')+'"><span>'+(i<=r?'✓ ':'')+k[1]+'</span><span>'+fmt(k[0])+' pts'+(k[2]?' · <i class="coin"></i>'+k[2]:'')+'</span></li>').join('');
   const list=WORLDS.slice(1),got=list.filter(w=>save.worlds[w.id]!=null).length;
   $('wTitle').textContent='Worlds '+got+'/'+list.length;
+  const zs=save.zone||0;$('zTitle').textContent='Endless zones '+(zs+1)+'/'+ZONES.length;
+  $('zlist').innerHTML=ZONES.map((z,i)=>'<div class="wc'+(i>zs?' no':'')+'"><i style="background:'+(i>zs?'#d4cbf3':z[2])+'"></i><span>'+(i>zs&&i===ZONES.length-1?'???':z[1])+'<small>'+(i>zs?(i===ZONES.length-1?'Secret zone':'Reach '+z[0]+' m'):(i?'Found at '+z[0]+' m':'Start here'))+'</small></span></div>').join('');
+  $('zlist').className='';$('zlist').style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px';
+  const mine=CHARS.filter(c=>save.owned.includes(c.id));
+  $('mlist').innerHTML=mine.map(c=>{const x=save.mast[c.id]||0,l=lvOf(x),pc=l>=10?100:100*(x-LV[l-1])/(LV[l]-LV[l-1]);return'<div class="ml"><span>'+c.n+' · Lv '+l+'<small>'+(titleOf(c,l)||'Play to level up')+'</small><i class="mb"><i style="width:'+pc+'%"></i></i></span></div>'}).join('');
+  {const c=charOf(save.char),t=titleOf(c,lvOf(save.mast[c.id]||0));$('pTitle').textContent=t}
   $('wlist').innerHTML=list.map(w=>{const b=save.worlds[w.id];return'<div class="wc'+(b==null?' no':'')+(b>=250?' gold':'')+'"><i style="background:'+w.col+'"></i><span>'+w.n+'<small>'+(b==null?'Not played yet':'Best '+b+' m')+'</small></span></div>'}).join('');
 }
 
@@ -890,13 +967,14 @@ function renderShop(){
     const own=save.owned.includes(c.id),eq=save.char===c.id,earn=c.streak||c.runs||c.hol,can=earn?false:save.tokens>=c.price;
     const tier=TIERS[c.t];
     let pr;
-    if(eq)pr='Equipped';else if(own)pr='Tap to use';else if(pending===c.id)pr='Tap to buy!';
+    const ml=lvOf(save.mast[c.id]||0),vs=save.style[c.id];
+    if(eq)pr='Lv '+ml+(ml>=5?' · '+(VARS[vs]?VARS[vs].n:'Normal')+' ↻':' · Equipped');else if(own)pr='Lv '+ml+' · Tap to use';else if(pending===c.id)pr='Tap to buy!';
     else if(c.hol){const ev=eventFor(new Date()),on=ev&&ev.h.id===c.hol,n=on?Math.min(3,(save.ev[ev.key]||[]).length):0,nx=nextOccur(c.hol,new Date());pr=on?'Event '+n+'/3 days':nx?'Back '+(nx.getMonth()+1)+'/'+nx.getDate():'Holiday'}
     else pr=c.streak?'Streak '+Math.min(save.streak,7)+'/7':c.runs?fmt(Math.min(save.eRuns,c.runs))+'/'+fmt(c.runs)+' runs':'<i class="coin"></i>'+fmt(c.price);
     const pct=c.hol?(()=>{const ev=eventFor(new Date());return ev&&ev.h.id===c.hol?100*Math.min(3,(save.ev[ev.key]||[]).length)/3:0})():c.streak?100*Math.min(save.streak,7)/7:c.runs?100*save.eRuns/c.runs:100*save.tokens/c.price;
     const bar=!own&&!can?'<span class="mini"><i style="width:'+Math.min(100,pct)+'%"></i></span>':'';
     return'<button class="it'+(eq?' eq':'')+(!own&&!can?' lock':'')+(pending===c.id?' ask':'')+'" data-id="'+c.id+'" aria-label="'+c.n+'"><canvas width="144" height="144"></canvas><span class="nm">'+c.n+'</span><span class="tr" style="background:'+tier[1]+'">'+tier[0]+'</span><span class="pr">'+pr+'</span>'+bar+'</button>'};
-  $('grid').innerHTML='<div class="sec">Buy with tokens<small>Climb to earn: every 20 m, plus bonuses at 100, 250, 500, 750, 1000 and 1500 m.</small></div>'+CHARS.filter(c=>!c.streak&&!c.runs).map(card).join('')
+  $('grid').innerHTML='<div class="sec">Buy with tokens<small>Climb to earn: every 20 m, plus bonuses at 100, 250, 500, 750, 1000 and 1500 m.</small></div>'+CHARS.filter(c=>!c.streak&&!c.runs&&!c.hol).map(card).join('')
    +'<div class="sec">Endless rewards<small>Earned only by playing Endless, can\'t be bought.</small></div>'+ERUNS.map(card).join('')
    +'<div class="sec">Streak reward<small>Play the Daily Climb 7 days in a row.</small></div>'+CHARS.filter(c=>c.streak).map(card).join('')
    +'<div class="sec">Holiday characters<small>Play the holiday Daily Climb on 3 days of the event. Missed one? It comes back next year.</small></div>'+CHARS.filter(c=>c.hol).map(card).join('');
@@ -907,10 +985,13 @@ function shopTab(t){const c=t==='c';$('tabC').classList.toggle('on',c);$('tabT')
 if(!STORE)$('tabs').hidden=true;
 $('tabC').onclick=()=>{shopTab('c');beep(600,.05,'triangle')};$('tabT').onclick=()=>{shopTab('t');beep(600,.05,'triangle')};
 $('packs').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b)return;toast('Token purchases open in the App Store version');beep(520,.06,'triangle')});
-function drawShop(t){if($('grid').hidden)return;for(const b of $('grid').querySelectorAll('.it')){const c=b.querySelector('canvas');if(c)preview(c,charOf(b.dataset.id),t+b.dataset.id.length,b.classList.contains('eq'))}}
+function drawShop(t){if($('grid').hidden)return;for(const b of $('grid').querySelectorAll('.it')){const c=b.querySelector('canvas');if(c)preview(c,sty(charOf(b.dataset.id)),t+b.dataset.id.length,b.classList.contains('eq'))}}
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('.it');if(!b)return;unlockAudio();const c=charOf(b.dataset.id);
-  if(save.owned.includes(c.id)){save.char=c.id;store();pending=null;renderShop();beep(660,.08,'triangle');return}
+  if(save.owned.includes(c.id)){if(save.char===c.id){const l=lvOf(save.mast[c.id]||0),opts=[''].concat(Object.keys(VARS).filter(k=>l>=VARS[k].lv));
+      if(opts.length>1){const nx=opts[(opts.indexOf(save.style[c.id]||'')+1)%opts.length];save.style[c.id]=nx;toast(c.n+': '+(nx?VARS[nx].n:'Normal')+' style')}
+      else toast('Reach Lv 5 with '+c.n+' to unlock the Gold style')}
+    save.char=c.id;store();pending=null;renderShop();beep(660,.08,'triangle');return}
   if(c.hol){const ev=eventFor(new Date());toast(ev&&ev.h.id===c.hol?'Play the '+ev.h.n+' Daily on 3 days to unlock '+c.n:c.n+' comes back during '+holById(c.hol).hn);beep(160,.12,'square',.06);return}
   if(c.runs){toast('Play '+fmt(c.runs-save.eRuns)+' more Endless runs to unlock '+c.n);beep(160,.12,'square',.06);return}
   if(c.streak){toast('Play the Daily Climb 7 days in a row to unlock Comet');beep(160,.12,'square',.06);return}

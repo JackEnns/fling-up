@@ -28,12 +28,11 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - Keep the game original: no copying of other games' names or art.
 
 ## Next up
-**Agreed plan for keeping players hooked.** The owner picked these; wait for "build 3, 4, 5" before starting. No battle pass: the owner thinks it doesn't fit a small game.
-- **Daily missions:** 3 tasks a day that reset at midnight, plus a bonus for finishing all 3. They can point at the other features.
-- **Endless zones:** the sky changes with height (night, then space, then a secret zone), giving players something to brag about.
-- **Character mastery:** level each character 1-10 by playing with it, unlocking color variants and titles.
-- **Friends:** a Daily leaderboard, ghost races and a weekly crown. These come after Firebase accounts.
-- Rejected for now: abilities, and upgrades that change gameplay.
+**Built:**
+- **Daily missions:** 3 a day, the same for everyone, seeded by date (`MIS`, `misAdd`, `save.mis`). Rewards are 25/40/60 tokens, plus 75 for finishing all 3.
+- **Endless zones:** Blue Sky 0, Sunset 150, Twilight 380, Night Sky 650, Outer Space 1000, Nebula 1500, and a secret zone, The Rift, at 2200. See `ZONES`/`ZFX` and `save.zone`. Endless only.
+- **Character mastery:** levels from metres climbed with the character (`LV` thresholds, `save.mast`). Each level pays 20×level tokens. Gold style at Lv 5, Shadow at Lv 10 (`save.style`; tap the equipped character in the Shop to switch). Titles: Fan, Pro, Expert, Master.
+- **Still to do:** friends features (a Daily leaderboard, ghost races, a weekly crown), after Firebase accounts. Rejected: gameplay abilities and upgrades, and a battle pass.
 
 1. **Accounts with Firebase** (owner is creating the project and will paste the `firebaseConfig`).
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.

@@ -245,9 +245,10 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
       <li>Keep climbing: the gloom below gets faster the higher you go.</li>
       <li>Daily Climb: same tower for everyone, 3 tries, a new world every day.</li>
     </ul></details>
+    <button class="b2" id="sBug">Report a problem<small>copies info to send to the creator</small></button>
     <button class="b3" id="sReset">Reset progress</button>
     <button id="setBack">Back</button>
-    <p class="small" style="margin-top:12px">FLING UP! v1.0<br>Your progress is saved on this device. No account needed, and the game doesn't collect personal info.</p>
+    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Your progress is saved on this device. No account needed, and the game doesn't collect personal info.</p>
   </div>
 </div>
 <div id="toast"></div>
@@ -840,7 +841,7 @@ function frame(now){
     draw();
     if(!$('menu').hidden)drawHero(now/1000);
     if(!$('shop').hidden)drawShop(now/1000);
-  }catch(e){console.error(e)}
+  }catch(e){console.error(e);if(!frame.logged){frame.logged=1;logErr(e)}}
   requestAnimationFrame(frame);
 }
 
@@ -910,6 +911,9 @@ function endRun(){
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
   lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
 }
+const VERSION='1.2';
+function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}}
+addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
 const STORE=false;/* true only in the App Store build, where token packs are real purchases */
 const SITE=/^https?:$/.test(location.protocol)&&!/claude|anthropic|usercontent|localhost/.test(location.host)?location.origin+location.pathname.replace(/index\.html$/,''):'';
 function scoreText(){
@@ -917,13 +921,16 @@ function scoreText(){
     return'FLING UP! Daily #'+lastRun.dayN+' · '+lastRun.wn+'\nScore '+d.best+' · '+d.h+' m\n'+'🟪'.repeat(lvl)+'⬜'.repeat(10-lvl)+'\nSame tower for everyone today. Can you beat it?'+(SITE?'\n'+SITE:'')}
   return'I scored '+lastRun.s+' ('+lastRun.h+' m) in FLING UP! Beat that.'+(SITE?'\n'+SITE:'');
 }
-async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied! Paste it to your friends')}catch(e){
-  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?'Copied! Paste it to your friends':'Copy didn\'t work here')}}
+async function copy(t,msg='Copied! Paste it to your friends'){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){
+  const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?msg:'Copy didn\'t work here')}}
 
 /* ---------- menu ---------- */
-function showMenu(){setMusic('menu');
-  mode='menu';st=null;
-  for(const id of['hud','hint','over','shop','prof'])$(id).hidden=true;$('menu').hidden=false;
+function showMenu(){
+  mode='menu';st=null;paused=false;
+  for(const id of['hud','hint','over','shop','prof','pause','set'])$(id).hidden=true;$('menu').hidden=false;
+  try{menuFill()}catch(e){logErr(e)}
+}
+function menuFill(){setMusic('menu');applyVol();
   const r=rankNow();$('bProf').textContent=RANKS[r][1]+' ›';$('mTok').textContent=fmt(save.tokens);
   if(!(save.lastDay===today()||save.lastDay===yesterday()))save.streak=0;
   W=WORLDS[0];const tw=worldFor(new Date()),tm2=new Date();tm2.setDate(tm2.getDate()+1);const nw=worldFor(tm2);
@@ -1014,10 +1021,14 @@ function openSet(from){setFrom=from;$('menu').hidden=true;$('pause').hidden=true
 $('bSet').onclick=()=>{unlockAudio();openSet('menu');beep(600,.05,'triangle')};$('pSet').onclick=()=>openSet('pause');
 $('setBack').onclick=()=>{$('set').hidden=true;if(setFrom==='pause')$('pause').hidden=false;else showMenu()};
 for(const k of['mus','sfx','vib'])$('sw'+k[0].toUpperCase()+k.slice(1)).onclick=()=>{unlockAudio();save.set[k]=save.set[k]?0:1;store();renderSet();applyVol();if(k==='sfx'&&save.set.sfx)beep(660,.08,'triangle');if(k==='vib'&&save.set.vib)buzz(30)};
+$('ver').textContent=VERSION;
+$('sBug').onclick=()=>{let errs=[];try{errs=JSON.parse(localStorage.getItem('fling.err')||'[]')}catch(e){}
+  const info='FLING UP! problem report\nVersion '+VERSION+'\nDevice: '+navigator.userAgent+'\nScreen: '+innerWidth+'x'+innerHeight+'\nRuns: '+save.runs+'\nErrors: '+(errs.length?errs.map(x=>x.t+' '+x.m).join('\n'):'none')+'\nWhat happened: ';
+  copy(info,'Copied! Paste it in a message to the creator and say what went wrong')};
 let resetArm=0;$('sReset').onclick=()=>{if(Date.now()-resetArm<4000){try{localStorage.removeItem(KEY)}catch(e){}location.reload();return}
   resetArm=Date.now();$('sReset').className='danger';$('sReset').textContent='Tap again to erase everything';beep(160,.12,'square',.06)};
 $('bShop').onclick=openShop;$('bProf').onclick=openProfile;$('pBack').onclick=showMenu;
-$('bPlay').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};$('bShop2').onclick=openShop;
+$('bPlay').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};$('bShop2').onclick=openShop;$('bHome').addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&!$('over').hidden)showMenu()});
 $('sBack').onclick=showMenu;
 $('bAgain').onclick=()=>{$('over').hidden=true;newRun(lastRun&&lastRun.isDaily?'daily':'endless')};
 $('bHome').onclick=showMenu;

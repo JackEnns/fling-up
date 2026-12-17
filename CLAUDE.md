@@ -34,6 +34,27 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - **Character mastery:** levels from metres climbed with the character (`LV` thresholds, `save.mast`). Each level pays 20×level tokens. Gold style at Lv 5, Shadow at Lv 10 (`save.style`; tap the equipped character in the Shop to switch). Titles: Fan, Pro, Expert, Master.
 - **Still to do:** friends features (a Daily leaderboard, ghost races, a weekly crown), after Firebase accounts. Rejected: gameplay abilities and upgrades, and a battle pass.
 
+**Ideas backlog (saved for later; don't build until the owner asks):**
+- **Sky Boxes (loot boxes with skins):**
+  - Open with earned tokens or a free daily box. Contents are skins only, never gameplay power.
+  - Draft odds: Common 60%, Rare 25%, Epic 10%, Legendary 4%, Mythic 1%. Always show the odds in-game.
+  - Pity: guaranteed Epic or better within 10 boxes, Legendary or better within 40.
+  - Duplicates turn back into tokens (about 30% of that rarity's shop price).
+  - Draft prices: 800 tokens a box, about 1.5 boxes per day of average play.
+  - Rules to follow:
+    - Apple requires odds shown before purchase (guideline 3.1.1).
+    - Belgium bans paid loot boxes; the Netherlands has also restricted them.
+    - Many players are teens.
+    - So: no real-money boxes. Use earned tokens only, and if paid, only buy tokens in the App Store build. Never box-only exclusives that can be bought with money.
+- **Achievement skins (skill, not chance):**
+  - Hit a goal in one run and earn a skin of a set rarity, for example:
+    - 500 m in one run: Rare
+    - 1000 m in one run: Epic
+    - 20 PERFECTs in one run: Epic
+    - x8 PERFECT chain: Legendary
+    - Reaching The Rift (2200 m): Mythic
+  - These are earned by playing, so they're the "brag" skins and can't be bought. Balance them using the Playwright and bot simulations (`sim.js` approach), so each goal is reachable by roughly: top 50% (Rare), top 15% (Epic), top 3% (Legendary), top 1% (Mythic).
+
 1. **Accounts with Firebase** (owner is creating the project and will paste the `firebaseConfig`).
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.
    - Add playflingup.com to Firebase Auth's authorized domains.

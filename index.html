@@ -44,8 +44,8 @@ button.sw.on{background:#3fae5a}button.sw.on::after{left:30px}
 #howto{text-align:left;margin-top:12px;background:var(--soft);border-radius:16px;padding:10px 14px;color:var(--ink)}
 #howto summary{font:19px/1.2 'Lilita One',sans-serif;cursor:pointer}
 #howto li{margin:6px 0;font-weight:700;font-size:14px}
-#bug textarea,#bug input{width:100%;font:16px/1.4 Nunito,sans-serif;font-weight:700;color:var(--ink);border:2px solid #d4cbf3;border-radius:14px;padding:10px 12px;margin-top:8px;background:#fff;-webkit-user-select:text;user-select:text;touch-action:auto}
-#bug textarea{height:120px;resize:none}#bug textarea:focus,#bug input:focus{outline:none;border-color:var(--blue)}
+#bug textarea,#bug input,#acc input:not([type=checkbox]){width:100%;font:16px/1.4 Nunito,sans-serif;font-weight:700;color:var(--ink);border:2px solid #d4cbf3;border-radius:14px;padding:10px 12px;margin-top:8px;background:#fff;-webkit-user-select:text;user-select:text;touch-action:auto}
+#bug textarea{height:120px;resize:none}#bug textarea:focus,#bug input:focus,#acc input:focus{outline:none;border-color:var(--blue)}
 #bug .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 button.danger{background:#ef4444;box-shadow:0 5px 0 #a51d1d;color:#fff}
 #right{text-align:right;font-weight:900;font-size:15px}
@@ -78,6 +78,24 @@ html.app .ov{padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
 .cb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:2px 8px 6px}
 button.xb{flex:0 0 46px;width:46px;height:46px;padding:0;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);box-shadow:0 4px 0 rgba(27,19,64,.35)}
 button.xb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(27,19,64,.35)}
+button.slim{padding:11px 14px;font-size:18px}
+#acct{background:var(--soft);border-radius:18px;padding:12px 14px;text-align:left;margin:2px 0 6px}
+#acct b{font:22px/1.1 'Lilita One',sans-serif;display:block}
+.ck{display:flex;align-items:center;gap:10px;font-weight:800;margin-top:12px;text-align:left;cursor:pointer}
+.ck input{width:24px;height:24px;margin:0;accent-color:#ff4f9a;flex:0 0 24px}
+button.gbtn{background:#fff;color:var(--ink);border:2px solid #d4cbf3;box-shadow:0 5px 0 #d4cbf3}
+button.lnk{background:none;box-shadow:none;color:#3d5afe;font:800 14px Nunito,sans-serif;padding:8px;width:auto;margin:4px auto 0;display:block}
+#acc .or{margin:14px 0 4px;color:var(--mute);font-weight:800;font-size:13px}
+#acMsg{min-height:18px;margin-top:8px}
+#lbList{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+#lbList li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:6px;background:var(--soft);border-radius:12px;padding:9px 12px;font-weight:800;text-align:left}
+#lbList li.me{background:#fff3c4;outline:3px solid var(--yel)}
+#lbList .rk{font:18px 'Lilita One',sans-serif;color:var(--mute)}
+#lbList .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lbList .pt{font:18px 'Lilita One',sans-serif}
+#lbList li.gap{display:block;background:none;text-align:center;padding:0;color:var(--mute)}
+#lbJoin{background:#fff3c4;border-radius:16px;padding:12px;margin-top:10px}
+#lbJoin p{margin:0 0 4px;font-weight:800}
 button.b3{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 #d4cbf3}
 button:disabled{opacity:.45}
 button small{display:block;font:800 13px/1.2 Nunito,sans-serif;margin-top:4px;opacity:.9}
@@ -178,6 +196,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <canvas id="hero" width="240" height="240"></canvas>
     <button id="bPlay" hidden>Play<small>Pull back &amp; let go to fling</small></button>
     <button id="bDaily"><span id="dName">Daily Climb</span><small id="tries"></small></button>
+    <button class="b3 slim" id="bLb">🏆 Today's leaderboard</button>
     <div class="row"><button class="b2" id="bEndless">Endless<small>classic sky · 1x</small></button><button class="b4" id="bShop">Shop<small>characters</small></button></div>
     <div id="mis"><div class="mh">Today's missions<span id="misN"></span></div><div id="misL"></div><div id="misB"></div></div>
     <div class="small" id="tmr"></div>
@@ -188,6 +207,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
   <div class="card sc">
     <div class="ch"><div class="head"><h2>Profile</h2><span class="chip"><i class="coin"></i><span id="pTok">0</span></span></div><button class="xb" id="pBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="cb">
+    <div id="acct"><b id="acName">No name yet</b><div class="small" id="acSt">Progress saved on this device</div><button class="b2 slim" id="bAcc">Save your progress</button></div>
     <div id="pRank">Rookie</div>
     <div id="pTitle"></div>
     <div class="bar"><i id="rankbar"></i></div>
@@ -215,6 +235,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <div id="big">0</div>
     <div class="small" id="oDet"></div>
     <div id="oNew"></div>
+    <button class="b3 slim" id="oLb" hidden>🏆 Leaderboard</button>
     <div id="earn">
       <div id="earnN"><i class="coin"></i><span id="eTok">+0</span></div>
       <div class="small" id="eWhy"></div>
@@ -265,7 +286,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     </ul></details>
     <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
-    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Your progress is saved on this device. No account needed. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
+    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Play without an account, or link one in Profile to keep your progress safe. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
     </div>
   </div>
 </div>
@@ -278,6 +299,44 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <input id="bugWho" maxlength="60" placeholder="Your name or @ (optional)" autocomplete="off">
     <input class="hp" id="bugHp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button id="bugSend">Send</button>
+    </div>
+  </div>
+</div>
+<div class="ov" id="lb" hidden>
+  <div class="card sc">
+    <div class="ch c"><h2>Leaderboard</h2><button class="xb" id="lbBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="cb">
+    <div class="small" id="lbSub">Today's Daily Climb</div>
+    <div id="lbJoin" hidden></div>
+    <ol id="lbList"></ol>
+    <p class="small" id="lbMsg"></p>
+    </div>
+  </div>
+</div>
+<div class="ov" id="acc" hidden>
+  <div class="card sc">
+    <div class="ch c"><h2>Account</h2><button class="xb" id="accBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="cb">
+    <label class="ck" id="ageRow"><input type="checkbox" id="nmAge"> I'm 13 or older</label>
+    <h3>Your name</h3>
+    <p class="small" style="text-align:left;margin:-4px 0 0">Shown on the leaderboard. 3 to 16 letters or numbers.</p>
+    <input id="nmIn" maxlength="16" placeholder="Your name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button id="nmSave">Save name</button>
+    <h3>Save your progress</h3>
+    <div id="acOut">
+      <p class="small" style="text-align:left;margin:-4px 0 0">Link an account so your progress is never lost and works on any phone or computer.</p>
+      <button class="gbtn" id="acG">Continue with Google</button>
+      <div class="or">or use email</div>
+      <input id="acEm" type="email" placeholder="Email" autocomplete="email" autocapitalize="off">
+      <input id="acPw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+      <div class="row"><button class="b2" id="acNew">Create account</button><button class="b3" id="acIn">Sign in</button></div>
+      <button class="lnk" id="acFor">Forgot password?</button>
+    </div>
+    <div id="acInBox" hidden>
+      <p class="small" id="acWho" style="text-align:left"></p>
+      <button class="b3" id="acOutBtn">Sign out</button>
+    </div>
+    <p class="small" id="acMsg"></p>
     </div>
   </div>
 </div>
@@ -304,7 +363,7 @@ if(!save.ev||typeof save.ev!=='object')save.ev={};
 if(!save.mast||typeof save.mast!=='object')save.mast={};if(!save.style||typeof save.style!=='object')save.style={};if(typeof save.zone!=='number')save.zone=0;
 if(typeof save.rankPaid!=='number')save.rankPaid=0;delete save.rivals;delete save.skin;if(typeof save.tokens!=='number')save.tokens=0;
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('app');
-const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const store=()=>{save.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
 /* ---------- dates ---------- */
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -959,11 +1018,12 @@ function endRun(){
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
   lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
   track('run_end',{mode:runMode,world:W.id,metres:h,score:s,secs:Math.round((Date.now()-st.t0)/1000),stars:st.starN,perfects:st.pc,zone:st.zone||0,new_best:isNew,tokens:gain,how:st.quit?'quit':'fell',char:cid,first_run:save.runs===1});
+  $('oLb').hidden=!(isDaily&&ONLINE);if(isDaily&&ONLINE)lbAfterRun(st.day);else cloudPush();
   if(newRank>oldRank)track('progress',{kind:'rank',value:newRank,name:RANKS[newRank][1]});
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.4';
+const VERSION='1.5';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
@@ -980,7 +1040,7 @@ async function copy(t,msg='Copied! Paste it to your friends'){try{await navigato
 /* ---------- menu ---------- */
 function showMenu(){
   mode='menu';st=null;paused=false;
-  for(const id of['hud','hint','over','shop','prof','pause','set','bug'])$(id).hidden=true;$('menu').hidden=false;
+  for(const id of['hud','hint','over','shop','prof','pause','set','bug','lb','acc'])$(id).hidden=true;$('menu').hidden=false;
   try{menuFill()}catch(e){logErr(e)}
 }
 function menuFill(){setMusic('menu');applyVol();
@@ -998,7 +1058,7 @@ function menuFill(){setMusic('menu');applyVol();
   $('tmr').textContent=up?up.e.h.hn+' event starts '+(up.i===1?'tomorrow':'in '+up.i+' days')+'!':tw.evKey?'Event ends '+(tw.evEnd.getMonth()+1)+'/'+tw.evEnd.getDate()+' · Daily pays 3x tokens':'Tomorrow: '+nw.n+' · Daily pays '+(tw.tok||2)+'x tokens';
 }
 function openProfile(){
-  $('menu').hidden=true;$('prof').hidden=false;$('prof').scrollTop=0;$('prof').querySelector('.cb').scrollTop=0;
+  renderAcct();$('menu').hidden=true;$('prof').hidden=false;$('prof').scrollTop=0;$('prof').querySelector('.cb').scrollTop=0;
   const r=rankNow(),nx=RANKS[r+1];
   $('pRank').textContent=RANKS[r][1];$('pTok').textContent=fmt(save.tokens);
   $('rankbar').style.width=nx?Math.max(0,100*(save.best-RANKS[r][0])/(nx[0]-RANKS[r][0]))+'%':'100%';
@@ -1057,7 +1117,7 @@ $('grid').addEventListener('click',e=>{
   if(c.streak){toast('Play the Daily Climb 7 days in a row to unlock Comet');beep(160,.12,'square',.06);return}
   if(save.tokens<c.price){pending=null;renderShop();toast(fmt(c.price-save.tokens)+' more tokens for '+c.n);beep(160,.12,'square',.06);return}
   if(pending!==c.id){pending=c.id;renderShop();beep(520,.06,'triangle');return}
-  save.tokens-=c.price;save.owned.push(c.id);save.char=c.id;pending=null;store();renderShop();track('shop_buy',{char:c.id,price:c.price,tokens_left:save.tokens});
+  save.tokens-=c.price;save.owned.push(c.id);save.char=c.id;pending=null;store();renderShop();track('shop_buy',{char:c.id,price:c.price,tokens_left:save.tokens});cloudPush();
   toast('You got '+c.n+'!');buzz([20,40,20]);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'square',.08),i*90));
 });
 
@@ -1095,6 +1155,131 @@ $('bugSend').onclick=async()=>{const msg=$('bugMsg').value.trim();if(msg.length<
   catch(e){logErr(e);$('bugSend').disabled=false;$('bugSend').textContent='Send';toast('Could not send. Check your internet and try again')}};
 let resetArm=0;$('sReset').onclick=()=>{if(Date.now()-resetArm<4000){try{localStorage.removeItem(KEY)}catch(e){}location.reload();return}
   resetArm=Date.now();$('sReset').className='danger';$('sReset').textContent='Tap again to erase everything';beep(160,.12,'square',.06)};
+
+/* ---------- online: invisible accounts, usernames, cloud save, daily leaderboard (Firebase, free plan) ----------
+   SDK files are self-hosted in /fb. The config below is public by design; firestore-rules.txt protects the data. */
+const ONLINE=true;
+const FB_CFG={apiKey:'AIzaSyDlcQuGubL34b4bHv-OMKCSroriQBm1Az0',authDomain:'fling-up.firebaseapp.com',projectId:'fling-up',storageBucket:'fling-up.firebasestorage.app',messagingSenderId:'777977752286',appId:'1:777977752286:web:be978812aec691817f704f'};
+const O={ready:false,user:null,m:null,p:null,lastPush:0,pushedAt:0,pulled:0,accFrom:'prof',lbT:0,bootAt:save.at||0};
+const LBDAY=()=>today();
+function fbInit(){if(!ONLINE)return Promise.reject(new Error('offline'));if(O.p)return O.p;
+  O.p=(async()=>{const[A,AU,FS]=await Promise.all([import('./fb/firebase-app.js'),import('./fb/firebase-auth.js'),import('./fb/firebase-firestore-lite.js')]);
+    const app=A.initializeApp(FB_CFG),auth=AU.getAuth(app),db=FS.getFirestore(app);O.m={AU,FS,auth,db};
+    await auth.authStateReady();if(!auth.currentUser)await AU.signInAnonymously(auth);
+    O.user=auth.currentUser;O.ready=true;AU.onAuthStateChanged(auth,u=>{if(u)O.user=u;renderAcct()});
+    await cloudPull();renderAcct();return O})();
+  O.p.catch(e=>{O.p=null;logErr(e)});return O.p}
+function mergeSave(c,how){if(!c||typeof c!=='object')return;
+  for(const k of['best','bestH','runs','eRuns','rankPaid','zone','bestStreak'])if(typeof c[k]==='number'&&c[k]>(save[k]||0))save[k]=c[k];
+  /* tokens: signing in combines guest + account; otherwise the newer save wins (it already counts spending on the other device) */
+  if(typeof c.tokens==='number'){if(how==='switch')save.tokens+=c.tokens;else if((c.at||0)>O.bootAt)save.tokens=c.tokens}
+  if(Array.isArray(c.owned))for(const id of c.owned)if(typeof id==='string'&&!save.owned.includes(id))save.owned.push(id);
+  for(const k of['mast','worlds'])if(c[k]&&typeof c[k]==='object')for(const[i,v]of Object.entries(c[k]))if(typeof v==='number'&&v>(save[k][i]||0))save[k][i]=v;
+  if(c.style&&typeof c.style==='object')for(const[i,v]of Object.entries(c.style))if(!(i in save.style))save.style[i]=v;
+  if(c.daily&&typeof c.daily==='object')for(const[d,v]of Object.entries(c.daily)){if(!v||typeof v!=='object')continue;const L=save.daily[d];
+    if(!L)save.daily[d]=v;else{L.tries=Math.max(L.tries||0,v.tries||0);if((v.best||0)>(L.best||0)){L.best=v.best;L.h=v.h}}}
+  if(c.ev&&typeof c.ev==='object')for(const[k,v]of Object.entries(c.ev))if(Array.isArray(v)){const L=save.ev[k]||(save.ev[k]=[]);for(const x of v)if(!L.includes(x))L.push(x)}
+  if(c.lastDay&&(!save.lastDay||c.lastDay>save.lastDay)){save.lastDay=c.lastDay;save.streak=c.streak||0}
+  if(c.bonusDay&&(!save.bonusDay||c.bonusDay>save.bonusDay))save.bonusDay=c.bonusDay;
+  if(c.mis&&c.mis.d===today()&&(!save.mis||save.mis.d!==today()))save.mis=c.mis;
+  if(c.lbSent&&typeof c.lbSent==='object'){save.lbSent=save.lbSent||{};for(const[d,v]of Object.entries(c.lbSent))save.lbSent[d]=Math.max(save.lbSent[d]||0,v||0)}
+  if(c.age13)save.age13=1}
+async function cloudPull(how){const{FS,db}=O.m;const r=await FS.getDoc(FS.doc(db,'users',O.user.uid));let name='';
+  if(r.exists()){const d=r.data();name=d.name||'';let c=null;try{c=JSON.parse(d.save||'null')}catch(e){}if(c)mergeSave(c,how)}
+  save.name=name;store();O.pulled=1;cloudPush(true);if(mode==='menu'&&!$('menu').hidden)try{menuFill()}catch(e){}}
+async function cloudPush(force){try{if(!O.ready||!O.pulled)return;const now=Date.now();
+  if(!force&&(now-O.lastPush<120000||(save.at||0)<=O.pushedAt))return;O.lastPush=now;O.pushedAt=save.at||now;
+  const{FS,db}=O.m;await FS.setDoc(FS.doc(db,'users',O.user.uid),{name:save.name||'',save:JSON.stringify(save),at:FS.serverTimestamp()})}catch(e){logErr(e)}}
+const BADW=['fuck','fuk','shit','bitch','cunt','dick','cock','pussy','nigg','fag','slut','whore','rape','porn','penis','vagina','hitler','nazi','kkk','retard','twat','wank','bastard','asshole','tits','jizz','kys','sex'];
+function nameErr(n){if(!/^[A-Za-z0-9_]{3,16}$/.test(n))return'Use 3-16 letters, numbers or _ (no spaces)';
+  const t=n.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/_/g,'');
+  return BADW.some(b=>t.includes(b))?'Please pick a different name':''}
+async function setName(n){const err=nameErr(n);if(err)throw new Error(err);await fbInit();
+  const{FS,db}=O.m,uid=O.user.uid,lo=n.toLowerCase(),old=(save.name||'').toLowerCase();if(n===save.name)return;
+  await FS.runTransaction(db,async tx=>{const ref=FS.doc(db,'names',lo),r=await tx.get(ref);
+    if(r.exists()&&r.data().uid!==uid)throw new Error('That name is taken. Try another one');
+    if(!r.exists())tx.set(ref,{uid});if(old&&old!==lo)tx.delete(FS.doc(db,'names',old))});
+  save.name=n;store();await cloudPush(true);track('name_set');
+  const d=LBDAY();if(save.lbSent&&save.lbSent[d]){save.lbSent[d]=0;await lbSubmit(d)}}
+async function lbSubmit(day){day=day||LBDAY();try{if(!save.name)return;const d=save.daily[day];if(!d||!d.best)return;save.lbSent=save.lbSent||{};
+  const sc=Math.round(d.best),h=Math.max(0,Math.round(d.h||0));if((save.lbSent[day]||0)>=sc)return;await fbInit();const{FS,db}=O.m;
+  await FS.setDoc(FS.doc(db,'daily',day,'s',O.user.uid),{n:save.name,s:sc,h,t:FS.serverTimestamp()});save.lbSent[day]=sc;store();O.lbT=0;track('lb_submit',{score:sc})}catch(e){logErr(e)}}
+async function lbRank(day,sc){const{FS,db}=O.m;const c=await FS.getCount(FS.query(FS.collection(db,'daily',day,'s'),FS.where('s','>',sc)));return c.data().count+1}
+async function lbAfterRun(day){const b=$('oLb');b.textContent=save.name?'🏆 Leaderboard':'🏆 Join today\'s leaderboard';
+  if(!save.name||day!==LBDAY())return;try{await lbSubmit(day);const d=save.daily[day];if(!d||!d.best||$('over').hidden)return;
+  const r=await lbRank(day,Math.round(d.best));if(!$('over').hidden)b.textContent='🏆 You\'re #'+r+' today · Leaderboard';cloudPush()}catch(e){logErr(e)}}
+function lbRow(rank,name,sc,me){const li=document.createElement('li');if(me)li.className='me';
+  const a=document.createElement('span');a.className='rk';a.textContent=rank<=3?['🥇','🥈','🥉'][rank-1]:'#'+rank;
+  const b=document.createElement('span');b.className='nm';b.textContent=name+(me?' (you)':'');
+  const c=document.createElement('span');c.className='pt';c.textContent=fmt(sc);li.append(a,b,c);return li}
+async function openLb(){for(const id of['menu','over'])$(id).hidden=true;$('lb').hidden=false;$('lb').querySelector('.cb').scrollTop=0;
+  const day=LBDAY(),w=worldFor(new Date());$('lbSub').textContent='Daily #'+dayNum()+' · '+w.n+' · same tower for everyone';
+  const L=$('lbList'),J=$('lbJoin'),M=$('lbMsg');M.textContent='Loading...';track('lb_open');
+  const my=save.daily[day],myS=my&&my.best?Math.round(my.best):0;
+  J.hidden=!!(save.name&&myS);J.innerHTML='';
+  if(!save.name){J.innerHTML='<p>Pick a name to get on the board</p>';const bt=document.createElement('button');bt.textContent='Pick a name';bt.onclick=()=>openAcc('lb');J.append(bt)}
+  else if(!myS){J.innerHTML='<p>Play today\'s Daily Climb to get on the board</p>';const bt=document.createElement('button');bt.textContent='Play the Daily Climb';
+    bt.disabled=!!(my&&my.tries>=3);bt.onclick=()=>{unlockAudio();$('lb').hidden=true;newRun('daily');beep(523,.1,'triangle')};J.append(bt)}
+  try{await fbInit();if(myS)await lbSubmit(day);const{FS,db}=O.m;
+    const snap=await FS.getDocs(FS.query(FS.collection(db,'daily',day,'s'),FS.orderBy('s','desc'),FS.limit(50)));
+    if($('lb').hidden)return;L.innerHTML='';let mine=false;
+    snap.docs.forEach((x,i)=>{const d=x.data(),me=x.id===O.user.uid;if(me)mine=true;L.append(lbRow(i+1,d.n,d.s,me))});
+    if(!mine&&save.name&&myS){const r=await lbRank(day,myS);const g=document.createElement('li');g.className='gap';g.textContent='• • •';L.append(g,lbRow(r,save.name,myS,true))}
+    M.textContent=snap.empty?'No scores yet today. Be the first!':'Resets at midnight. Your best Daily score counts.'}
+  catch(e){L.innerHTML='';M.textContent='Couldn\'t load the leaderboard. Check your internet and try again.'}}
+function renderAcct(){try{const u=O.user,linked=!!(u&&!u.isAnonymous),who=u&&(u.email||'your Google account');
+  $('acName').textContent=save.name||'No name yet';
+  $('acSt').textContent=linked?'Progress saved to your account':O.ready?'Saved on this device only. Link an account to keep it safe.':'Progress saved on this device';
+  $('bAcc').textContent=linked?'Account':'Save your progress';$('acOut').hidden=linked;$('acInBox').hidden=!linked;
+  $('acWho').textContent=linked?'Signed in as '+who+'. Your progress saves automatically.':'';$('ageRow').hidden=!!save.age13}catch(e){}}
+function openAcc(from){O.accFrom=from||'prof';for(const id of['prof','lb'])$(id).hidden=true;$('acc').hidden=false;$('acc').querySelector('.cb').scrollTop=0;
+  $('nmIn').value=save.name||'';$('acMsg').textContent='';$('nmAge').checked=false;renderAcct();fbInit().catch(()=>{$('acMsg').textContent='Can\'t connect right now. Check your internet.'})}
+function accMsg(t){$('acMsg').textContent=t;if(t)toast(t)}
+function ageOk(){if(save.age13)return true;if($('nmAge').checked){save.age13=1;store();renderAcct();return true}
+  accMsg('Tick "I\'m 13 or older" first');return false}
+function busy(id,on,txt){const b=$(id);if(on){b.dataset.t=b.textContent;b.textContent=txt||'...';b.disabled=true}else{b.textContent=b.dataset.t||b.textContent;b.disabled=false}}
+function authErr(e){const c=e&&e.code||'';logErr(e);
+  if(/popup-closed|cancelled-popup/.test(c))return'';
+  if(/popup-blocked|operation-not-supported|web-storage|internal-error|unauthorized-domain/.test(c))return'Google sign-in doesn\'t work inside this app. Open playflingup.com in Safari or Chrome.';
+  if(/invalid-email/.test(c))return'That email doesn\'t look right';
+  if(/weak-password/.test(c))return'Password needs at least 6 characters';
+  if(/email-already-in-use|credential-already-in-use/.test(c))return'That email already has an account. Tap Sign in.';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return'Wrong email or password';
+  if(/too-many-requests/.test(c))return'Too many tries. Wait a few minutes.';
+  if(/network/.test(c))return'No internet connection';
+  return'Something went wrong. Try again.'}
+async function switchTo(fn,via){const{FS,db,auth}=O.m,keep=save.name,wasAnon=O.user&&O.user.isAnonymous;
+  if(keep&&wasAnon)try{await FS.deleteDoc(FS.doc(db,'names',keep.toLowerCase()))}catch(e){}
+  await fn();O.user=auth.currentUser;await cloudPull('switch');O.bootAt=save.at;
+  if(!save.name&&keep)try{await setName(keep)}catch(e){}
+  await cloudPush(true);renderAcct();track('sign_in',{via});toast('Signed in! Your progress is combined.');buzz([20,40,20])}
+$('bAcc').onclick=()=>openAcc('prof');
+$('accBack').onclick=()=>{$('acc').hidden=true;if(O.accFrom==='lb')openLb();else openProfile()};
+$('lbBack').onclick=showMenu;$('bLb').onclick=openLb;$('oLb').onclick=openLb;
+$('nmSave').onclick=async()=>{const n=$('nmIn').value.trim();const err=nameErr(n);if(err){accMsg(err);return}if(!ageOk())return;
+  busy('nmSave',1,'Saving...');try{await setName(n);accMsg('');toast('Name saved: '+n);renderAcct();if(O.accFrom==='lb'){$('acc').hidden=true;openLb()}}
+  catch(e){logErr(e);accMsg(e&&e.message&&!/permission|offline|network|fetch/i.test(e.message)?e.message:'Couldn\'t save the name. Check your internet.')}busy('nmSave',0)};
+$('acG').onclick=async()=>{if(!ageOk())return;if(!O.ready){fbInit();accMsg('Connecting... try again in a second');return}
+  const{AU,auth}=O.m,prov=new AU.GoogleAuthProvider();accMsg('');
+  try{await AU.linkWithPopup(O.user,prov);O.user=auth.currentUser;await cloudPush(true);renderAcct();track('account_link',{via:'google'});toast('Done! Your progress is saved to your Google account.');buzz([20,40,20])}
+  catch(e){if(e&&e.code==='auth/credential-already-in-use'){const cred=AU.GoogleAuthProvider.credentialFromError(e);
+      if(cred)try{await switchTo(()=>AU.signInWithCredential(auth,cred),'google');return}catch(x){accMsg(authErr(x));return}}
+    accMsg(authErr(e))}};
+function emPw(){const em=$('acEm').value.trim(),pw=$('acPw').value;if(!/^\S+@\S+\.\S+$/.test(em)){accMsg('Type your email');return null}if(pw.length<6){accMsg('Password needs at least 6 characters');return null}return[em,pw]}
+$('acNew').onclick=async()=>{if(!ageOk())return;const v=emPw();if(!v)return;busy('acNew',1);
+  try{await fbInit();const{AU,auth}=O.m;await AU.linkWithCredential(O.user,AU.EmailAuthProvider.credential(v[0],v[1]));O.user=auth.currentUser;
+    await cloudPush(true);renderAcct();$('acPw').value='';accMsg('');track('account_link',{via:'email'});toast('Account created! Your progress is saved.');buzz([20,40,20])}
+  catch(e){accMsg(authErr(e))}busy('acNew',0)};
+$('acIn').onclick=async()=>{if(!ageOk())return;const v=emPw();if(!v)return;busy('acIn',1);
+  try{await fbInit();const{AU,auth}=O.m;await switchTo(()=>AU.signInWithEmailAndPassword(auth,v[0],v[1]),'email');$('acPw').value='';accMsg('')}
+  catch(e){accMsg(authErr(e))}busy('acIn',0)};
+$('acFor').onclick=async()=>{const em=$('acEm').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){accMsg('Type your email above first');return}
+  try{await fbInit();await O.m.AU.sendPasswordResetEmail(O.m.auth,em);accMsg('If that email has an account, a reset link is on its way')}catch(e){accMsg(authErr(e))}};
+let outArm=0;$('acOutBtn').onclick=async()=>{if(Date.now()-outArm>4000){outArm=Date.now();$('acOutBtn').textContent='Tap again to sign out';return}
+  busy('acOutBtn',1,'Signing out...');try{await cloudPush(true);await O.m.AU.signOut(O.m.auth)}catch(e){logErr(e)}
+  try{localStorage.setItem(KEY,JSON.stringify({set:save.set,age13:save.age13||0}))}catch(e){}location.reload()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush(true)});
+
 $('bShop').onclick=openShop;$('bProf').onclick=openProfile;$('pBack').onclick=showMenu;
 $('bPlay').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};$('bShop2').onclick=openShop;$('bHome').addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&!$('over').hidden)showMenu()});
 $('sBack').onclick=showMenu;
@@ -1104,7 +1289,8 @@ $('bBrag').onclick=()=>{copy(scoreText());track('share',{what:'score'})};
 
 const start=()=>{showMenu();requestAnimationFrame(frame);
   try{const u=new URLSearchParams(location.search),r=document.referrer?new URL(document.referrer).hostname:'';const wasNew=!AN.id;
-    track('session_start',{new_player:wasNew&&!save.runs,src:(u.get('s')||u.get('utm_source')||'').slice(0,30),ref:r===location.hostname?'':r,$current_url:location.origin+location.pathname,best:save.best});setTimeout(()=>anFlush(),3000)}catch(e){}};
+    track('session_start',{new_player:wasNew&&!save.runs,src:(u.get('s')||u.get('utm_source')||'').slice(0,30),ref:r===location.hostname?'':r,$current_url:location.origin+location.pathname,best:save.best});setTimeout(()=>anFlush(),3000)}catch(e){}
+  if(ONLINE)setTimeout(()=>fbInit().catch(()=>{}),1200)};
 window.claude?.hot?.snapshot?.(()=>({}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start();
 }

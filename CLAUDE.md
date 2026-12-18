@@ -21,6 +21,7 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - The game always opens to the full menu. There's no first-launch-only "Play" screen; the owner didn't want it.
 - `STORE=false` hides the "Get tokens" tab on the web. It's only for the future App Store build with real in-app purchases. Never fake purchases.
 - Analytics (v1.4): PostHog via a small built-in sender (`track()`, `anFlush()`, `POSTHOG_KEY`, empty = off). Anonymous ID in `fling.aid` (separate from the save). Players can opt out in Settings (`save.set.ana`). Events: session_start/end, run_start/end/left, mission_done, missions_all, progress (rank/mastery/zone), shop_buy, share, setting, report_sent, error. Privacy page: `privacy.html`. Tag links with `?s=source`.
+- Online (v1.5, Firebase project `fling-up`, free Spark plan): SDK self-hosted in `/fb` (firebase-app, auth, firestore-lite 13.5.1; imports rewritten to `./firebase-app.js`). `ONLINE` flag, `FB_CFG`, `fbInit()` signs in anonymously ~1.2s after load. Usernames (`names/{lower}` reservations, `setName`, 13+ checkbox, bad-word filter), cloud save (`users/{uid}`: name, save JSON, at; `cloudPull`/`cloudPush` throttled 2 min + on hide; `mergeSave`: union/max, tokens summed when signing into an existing account), linking Google (popup) or email/password, daily leaderboard (`daily/{YYYY-MM-DD}/s/{uid}`: n, s, h, t; top 50 + own rank via count). Security rules live in `firestore-rules.txt` (owner pastes them into Firebase console → Firestore → Rules). Use `ONLINE=false` copies for regression tests so tests don't create real Firebase users; test online features with a test day (`LBDAY`) that players won't see, then delete test users/names.
 - Saves are kept in localStorage under the key `fling.v1`. Keep old saves loading: add migrations, never rename keys.
 
 ## Owner preferences
@@ -58,7 +59,7 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
     - Reaching The Rift (2200 m): Mythic
   - These are earned by playing, so they're the "brag" skins and can't be bought. Balance them using the Playwright and bot simulations (`sim.js` approach), so each goal is reachable by roughly: top 50% (Rare), top 15% (Epic), top 3% (Legendary), top 1% (Mythic).
 
-1. **Accounts with Firebase** (ON HOLD until analytics show retention; see CHECKLIST.md step 6).
+1. **Accounts with Firebase**: BUILT in v1.5 (owner chose to do it early). Friends features next.
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.
    - Add playflingup.com to Firebase Auth's authorized domains.
 2. Later:

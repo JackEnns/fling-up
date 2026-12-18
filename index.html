@@ -241,6 +241,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <div class="tg"><span>Music</span><button class="sw" id="swMus" role="switch" aria-label="Music"></button></div>
     <div class="tg"><span>Sound effects</span><button class="sw" id="swSfx" role="switch" aria-label="Sound effects"></button></div>
     <div class="tg" id="rowVib"><span>Vibration</span><button class="sw" id="swVib" role="switch" aria-label="Vibration"></button></div>
+    <div class="tg"><span>Share anonymous stats</span><button class="sw" id="swAna" role="switch" aria-label="Share anonymous stats"></button></div>
     <details id="howto"><summary>How to play</summary><ul>
       <li>Pull back anywhere on the screen and let go to fling. Pull further to go higher.</li>
       <li>Land in the middle of a platform for a PERFECT bonus. PERFECTs in a row are worth more.</li>
@@ -253,7 +254,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
     <button id="setBack">Back</button>
-    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Your progress is saved on this device. No account needed, and the game doesn't collect personal info.</p>
+    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Your progress is saved on this device. No account needed. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
   </div>
 </div>
 <div class="ov" id="bug" hidden>
@@ -285,7 +286,7 @@ if(!Array.isArray(save.owned))save.owned=['blobby'];if(!save.owned.includes('blo
 if(!save.worlds||typeof save.worlds!=='object')save.worlds={};
 if(typeof save.runs!=='number')save.runs=save.best>0?1:0;
 if(typeof save.eRuns!=='number')save.eRuns=0;
-if(!save.set||typeof save.set!=='object')save.set={mus:1,sfx:1,vib:1};
+if(!save.set||typeof save.set!=='object')save.set={mus:1,sfx:1,vib:1};if(typeof save.set.ana!=='number')save.set.ana=1;
 if(!save.ev||typeof save.ev!=='object')save.ev={};
 if(!save.mast||typeof save.mast!=='object')save.mast={};if(!save.style||typeof save.style!=='object')save.style={};if(typeof save.zone!=='number')save.zone=0;
 if(typeof save.rankPaid!=='number')save.rankPaid=0;delete save.rivals;delete save.skin;if(typeof save.tokens!=='number')save.tokens=0;
@@ -296,6 +297,22 @@ const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>dkey(new Date());
 const dayNum=()=>{const n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(2026,11,1))/864e5)+1};
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dkey(d)};
+/* ---------- anonymous analytics (PostHog). Off until POSTHOG_KEY is set or if the player turns it off. No names, no personal info. ---------- */
+const POSTHOG_KEY='';/* PostHog project API key (phc_...). Public by design: it can only send events. */
+const POSTHOG_HOST='https://us.i.posthog.com',BUILD='web';
+const AN={q:[],t0:Date.now(),runs:0,errs:0,id:null,f:null,pre:0};
+try{const a=JSON.parse(localStorage.getItem('fling.aid')||'null');if(a&&a.id){AN.id=a.id;AN.f=a.f;AN.pre=a.pre||0}}catch(e){}
+function anOn(){return !!POSTHOG_KEY&&!!(save.set&&save.set.ana!==0)}
+function anId(){if(!AN.id){AN.id=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));AN.f=today();AN.pre=save.runs>0?1:0;AN.isNew=!AN.pre;
+  try{localStorage.setItem('fling.aid',JSON.stringify({id:AN.id,f:AN.f,pre:AN.pre}))}catch(e){}}return AN.id}
+function track(ev,props){try{if(!anOn())return;const id=anId(),f=new Date(AN.f+'T00:00'),n=new Date();
+  const day=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-f)/864e5);
+  AN.q.push({event:ev,timestamp:n.toISOString(),properties:Object.assign({distinct_id:id,v:VERSION,build:BUILD,dev:matchMedia('(pointer:coarse)').matches?'mobile':'desktop',
+    day,first_day:AN.f,pre:AN.pre,runs_total:save.runs,streak:save.streak||0,$lib:'fling'},props||{})});
+  if(AN.q.length>200)AN.q.splice(0,AN.q.length-200);if(AN.q.length>=20)anFlush()}catch(e){}}
+function anFlush(beacon){try{if(!AN.q.length||!POSTHOG_KEY)return;const b=AN.q.splice(0,50);
+  fetch(POSTHOG_HOST+'/batch/',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:!!beacon,body:JSON.stringify({api_key:POSTHOG_KEY,batch:b})}).catch(()=>{})}catch(e){}}
+setInterval(()=>anFlush(),15000);
 
 /* ---------- rng ---------- */
 function rngFrom(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
@@ -372,10 +389,10 @@ function misToday(){const d=today(),r=rngFrom('mis'+d),pool=MIS.slice();for(let 
 function misState(){if(!save.mis||save.mis.d!==today())save.mis={d:today(),p:[0,0,0],done:[0,0,0],all:0};return save.mis}
 function misAdd(k,v){const S=misState(),L=misToday();let hit=0;
   L.forEach((q,i)=>{if(q.m.k!==k||S.done[i])return;S.p[i]=q.m.run?Math.max(S.p[i],v):S.p[i]+v;
-    if(S.p[i]>=q.n){S.done[i]=1;hit=1;save.tokens+=q.rew;if(st){st.misTok=(st.misTok||0)+q.rew;(st.misDone=st.misDone||[]).push(q.m.x(q.n)+' +'+q.rew);
+    if(S.p[i]>=q.n){S.done[i]=1;hit=1;save.tokens+=q.rew;track('mission_done',{type:q.m.k,level:q.lv,mode:st?runMode:''});if(st){st.misTok=(st.misTok||0)+q.rew;(st.misDone=st.misDone||[]).push(q.m.x(q.n)+' +'+q.rew);
       if(mode==='play'){floatT(WW/2,st.p.y-150,'MISSION DONE!','#7ce35a',30);floatT(WW/2,st.p.y-122,'+'+q.rew+' tokens','#ffd23f',20)}}
       [659,880,1175].forEach((f,j)=>setTimeout(()=>beep(f,.1,'triangle',.1),j*70));buzz(15)}});
-  if(hit&&S.done.every(x=>x)&&!S.all){S.all=1;save.tokens+=MALL;if(st){st.misTok=(st.misTok||0)+MALL;(st.misDone=st.misDone||[]).push('All 3 missions +'+MALL)}setTimeout(()=>toast('All missions done! +'+MALL+' bonus tokens'),700)}
+  if(hit&&S.done.every(x=>x)&&!S.all){S.all=1;save.tokens+=MALL;track('missions_all');if(st){st.misTok=(st.misTok||0)+MALL;(st.misDone=st.misDone||[]).push('All 3 missions +'+MALL)}setTimeout(()=>toast('All missions done! +'+MALL+' bonus tokens'),700)}
   if(hit)store()}
 function renderMis(){const S=misState(),L=misToday();const n=S.done.filter(x=>x).length;$('misN').textContent=n+'/3';
   $('misL').innerHTML=L.map((q,i)=>{const ok=S.done[i],pr=Math.min(q.n,S.p[i]);return'<div class="mr'+(ok?' ok':'')+'"><i>'+(ok?'✓':'')+'</i><span>'+q.m.x(q.n)+(ok?'':'<small><b style="width:'+(100*pr/q.n)+'%"></b></small>')+'</span><em><i class="coin"></i>'+q.rew+'</em></div>'}).join('');
@@ -521,7 +538,8 @@ function newRun(m){
   runMode=m;mode='play';setMusic('play');rand=m==='daily'?rngFrom('fling-'+day):rngFrom('e'+Math.random());
   W=m==='daily'?worldFor(new Date()):Object.assign({},WORLDS[0],{zone:1,bg:WORLDS[0].bg.concat([[1500,'#2a0b4a','#7a1f8a'],[1900,'#14052e','#4a1060']])});G=W.g||2000;
   st={p:{x:WW/2,y:0,vx:0,vy:0,on:null,sq:1,look:-Math.PI/2,blink:2},plats:[],stars:[],cam:-VH*0.62,
-      voidY:VH*0.55,t:0,maxH:0,bonus:0,starN:0,flight:0,perfect:0,lastPlat:null,dead:false,aim:null,fired:0,trailT:0,miles:{},day,dayN:dayNum(),mets:[],metT:3,mr:rngFrom('met'+day),ambT:0,wind:0,zone:0,pc:0,misTok:0,misDone:[]};
+      voidY:VH*0.55,t:0,maxH:0,bonus:0,starN:0,flight:0,perfect:0,lastPlat:null,dead:false,aim:null,fired:0,trailT:0,miles:{},day,dayN:dayNum(),mets:[],metT:3,mr:rngFrom('met'+day),ambT:0,wind:0,zone:0,pc:0,misTok:0,misDone:[],t0:Date.now()};
+  AN.runs++;track('run_start',{mode:m,world:W.id,try:m==='daily'?save.daily[day].tries:0,char:save.char});
   st.plats.push({x:WW/2-80,y:R,w:160,type:'n',vx:0,cr:-1,id:0,fall:0});
   st.p.on=st.plats[0];
   st.topY=R;st.pid=1;st.prevC=WW/2;
@@ -632,7 +650,7 @@ function update(dt){
   if(!st.dead&&(p.y-R>st.voidY||p.y-R>st.cam+VH+60))die();
   gen();
 }
-function enterZone(z,p){Object.assign(W,ZFX[z]);const first=z>(save.zone||0);if(first){save.zone=z;store()}
+function enterZone(z,p){Object.assign(W,ZFX[z]);const first=z>(save.zone||0);if(first){save.zone=z;store();track('progress',{kind:'zone',value:z,name:ZONES[z][1]})}
   floatT(WW/2,p.y-190,first?'NEW ZONE!':'ZONE',first?'#ffd23f':'#ffffff',first?24:18);floatT(WW/2,p.y-160,ZONES[z][1].toUpperCase(),'#ffffff',36);
   [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.09),i*80));buzz([15,30,15]);$('mode').textContent='Endless · '+ZONES[z][1];misAdd('zone',z)}
 function superJump(p,pl){
@@ -926,10 +944,14 @@ function endRun(){
   requestAnimationFrame(tick);
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
   lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
+  track('run_end',{mode:runMode,world:W.id,metres:h,score:s,secs:Math.round((Date.now()-st.t0)/1000),stars:st.starN,perfects:st.pc,zone:st.zone||0,new_best:isNew,tokens:gain,how:st.quit?'quit':'fell',char:cid,first_run:save.runs===1});
+  if(newRank>oldRank)track('progress',{kind:'rank',value:newRank,name:RANKS[newRank][1]});
+  if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
+  anFlush();
 }
-const VERSION='1.3';
+const VERSION='1.4';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
-function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}}
+function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
 const STORE=false;/* true only in the App Store build, where token packs are real purchases */
 const SITE=/^https?:$/.test(location.protocol)&&!/claude|anthropic|usercontent|localhost/.test(location.host)?location.origin+location.pathname.replace(/index\.html$/,''):'';
@@ -1021,7 +1043,7 @@ $('grid').addEventListener('click',e=>{
   if(c.streak){toast('Play the Daily Climb 7 days in a row to unlock Comet');beep(160,.12,'square',.06);return}
   if(save.tokens<c.price){pending=null;renderShop();toast(fmt(c.price-save.tokens)+' more tokens for '+c.n);beep(160,.12,'square',.06);return}
   if(pending!==c.id){pending=c.id;renderShop();beep(520,.06,'triangle');return}
-  save.tokens-=c.price;save.owned.push(c.id);save.char=c.id;pending=null;store();renderShop();
+  save.tokens-=c.price;save.owned.push(c.id);save.char=c.id;pending=null;store();renderShop();track('shop_buy',{char:c.id,price:c.price,tokens_left:save.tokens});
   toast('You got '+c.n+'!');buzz([20,40,20]);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'square',.08),i*90));
 });
 
@@ -1029,15 +1051,19 @@ $('bDaily').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('daily');bee
 $('bEndless').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};
 function setPause(v){if(v&&(mode!=='play'||!st||st.dead))return;paused=v;$('pause').hidden=!v;if(v){down=null;st.aim=null}else last=performance.now();applyVol()}
 $('pResume').onclick=()=>{$('set').hidden=true;setPause(false);beep(600,.06,'triangle')};
-$('pQuit').onclick=()=>{if(!st||st.dead)return;$('pause').hidden=true;paused=false;applyVol();st.dead=true;endRun()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+$('pQuit').onclick=()=>{if(!st||st.dead)return;$('pause').hidden=true;paused=false;applyVol();st.dead=true;st.quit=1;endRun()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);
+    if(mode==='play'&&st&&!st.dead)track('run_left',{mode:runMode,metres:heightM(),secs:Math.round((Date.now()-st.t0)/1000)});
+    track('session_end',{secs:Math.round((Date.now()-AN.t0)/1000),runs:AN.runs});anFlush(true);AN.hid=Date.now()}
+  else if(AN.hid&&Date.now()-AN.hid>30*60e3){AN.t0=Date.now();AN.runs=0;track('session_start',{returning:true,resumed:true})}});
 let setFrom='menu';
 function renderSet(){$('swMus').classList.toggle('on',!!save.set.mus);$('swSfx').classList.toggle('on',!!save.set.sfx);$('swVib').classList.toggle('on',!!save.set.vib);
-  for(const k of['Mus','Sfx','Vib'])$('sw'+k).setAttribute('aria-checked',!!save.set[k.toLowerCase()]);$('rowVib').hidden=!navigator.vibrate}
+  for(const k of['Mus','Sfx','Vib'])$('sw'+k).setAttribute('aria-checked',!!save.set[k.toLowerCase()]);$('rowVib').hidden=!navigator.vibrate;$('swAna').classList.toggle('on',!!save.set.ana);$('swAna').setAttribute('aria-checked',!!save.set.ana)}
 function openSet(from){setFrom=from;$('menu').hidden=true;$('pause').hidden=true;$('set').hidden=false;$('set').scrollTop=0;resetArm=0;$('sReset').className='b3';$('sReset').textContent='Reset progress';renderSet()}
 $('bSet').onclick=()=>{unlockAudio();openSet('menu');beep(600,.05,'triangle')};$('pSet').onclick=()=>openSet('pause');
 $('setBack').onclick=()=>{$('set').hidden=true;if(setFrom==='pause')$('pause').hidden=false;else showMenu()};
-for(const k of['mus','sfx','vib'])$('sw'+k[0].toUpperCase()+k.slice(1)).onclick=()=>{unlockAudio();save.set[k]=save.set[k]?0:1;store();renderSet();applyVol();if(k==='sfx'&&save.set.sfx)beep(660,.08,'triangle');if(k==='vib'&&save.set.vib)buzz(30)};
+$('swAna').onclick=()=>{if(save.set.ana){track('setting',{name:'stats',on:false});anFlush()}save.set.ana=save.set.ana?0:1;if(!save.set.ana)AN.q.length=0;store();renderSet()};
+for(const k of['mus','sfx','vib'])$('sw'+k[0].toUpperCase()+k.slice(1)).onclick=()=>{unlockAudio();save.set[k]=save.set[k]?0:1;store();renderSet();applyVol();track('setting',{name:k,on:!!save.set[k]});if(k==='sfx'&&save.set.sfx)beep(660,.08,'triangle');if(k==='vib'&&save.set.vib)buzz(30)};
 $('ver').textContent=VERSION;
 function bugInfo(){let errs=[];try{errs=JSON.parse(localStorage.getItem('fling.err')||'[]')}catch(e){}
   return 'Version '+VERSION+'\nDevice: '+navigator.userAgent+'\nScreen: '+innerWidth+'x'+innerHeight+'\nRuns played: '+save.runs+'\nRecent errors: '+(errs.length?'\n'+errs.map(x=>x.t+' '+x.m).join('\n'):'none')}
@@ -1051,7 +1077,7 @@ $('bugSend').onclick=async()=>{const msg=$('bugMsg').value.trim();if(msg.length<
   $('bugSend').disabled=true;$('bugSend').textContent='Sending...';
   try{const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({access_key:REPORT_KEY,subject:'FLING UP! problem report',from_name:'FLING UP! player',message:body,botcheck:''})});
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false)throw new Error(j.message||('HTTP '+r.status));
-    localStorage.setItem('fling.bugT',Date.now());$('bugMsg').value='';$('bugWho').value='';$('bug').hidden=true;$('set').hidden=false;toast('Sent! Thanks for helping make the game better');beep(880,.1,'triangle',.1)}
+    localStorage.setItem('fling.bugT',Date.now());$('bugMsg').value='';$('bugWho').value='';$('bug').hidden=true;$('set').hidden=false;toast('Sent! Thanks for helping make the game better');track('report_sent');beep(880,.1,'triangle',.1)}
   catch(e){logErr(e);$('bugSend').disabled=false;$('bugSend').textContent='Send';toast('Could not send. Check your internet and try again')}};
 let resetArm=0;$('sReset').onclick=()=>{if(Date.now()-resetArm<4000){try{localStorage.removeItem(KEY)}catch(e){}location.reload();return}
   resetArm=Date.now();$('sReset').className='danger';$('sReset').textContent='Tap again to erase everything';beep(160,.12,'square',.06)};
@@ -1060,9 +1086,11 @@ $('bPlay').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');be
 $('sBack').onclick=showMenu;
 $('bAgain').onclick=()=>{$('over').hidden=true;newRun(lastRun&&lastRun.isDaily?'daily':'endless')};
 $('bHome').onclick=showMenu;
-$('bBrag').onclick=()=>copy(scoreText());
+$('bBrag').onclick=()=>{copy(scoreText());track('share',{what:'score'})};
 
-const start=()=>{showMenu();requestAnimationFrame(frame)};
+const start=()=>{showMenu();requestAnimationFrame(frame);
+  try{const u=new URLSearchParams(location.search),r=document.referrer?new URL(document.referrer).hostname:'';const wasNew=!AN.id;
+    track('session_start',{new_player:wasNew&&!save.runs,src:(u.get('s')||u.get('utm_source')||'').slice(0,30),ref:r===location.hostname?'':r,$current_url:location.origin+location.pathname,best:save.best});setTimeout(()=>anFlush(),3000)}catch(e){}};
 window.claude?.hot?.snapshot?.(()=>({}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start();
 }

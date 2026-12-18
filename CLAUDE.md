@@ -20,6 +20,7 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - Settings: music, sound effects and vibration switches, How to play, Reset progress (tap twice). The game auto-pauses when the tab is hidden. There's no pause button on screen, because the owner didn't want one.
 - The game always opens to the full menu. There's no first-launch-only "Play" screen; the owner didn't want it.
 - `STORE=false` hides the "Get tokens" tab on the web. It's only for the future App Store build with real in-app purchases. Never fake purchases.
+- Analytics (v1.4): PostHog via a small built-in sender (`track()`, `anFlush()`, `POSTHOG_KEY`, empty = off). Anonymous ID in `fling.aid` (separate from the save). Players can opt out in Settings (`save.set.ana`). Events: session_start/end, run_start/end/left, mission_done, missions_all, progress (rank/mastery/zone), shop_buy, share, setting, report_sent, error. Privacy page: `privacy.html`. Tag links with `?s=source`.
 - Saves are kept in localStorage under the key `fling.v1`. Keep old saves loading: add migrations, never rename keys.
 
 ## Owner preferences

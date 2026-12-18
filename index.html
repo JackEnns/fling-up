@@ -51,7 +51,7 @@ button.danger{background:#ef4444;box-shadow:0 5px 0 #a51d1d;color:#fff}
 #right{text-align:right;font-weight:900;font-size:15px}
 #wind{font:18px/1 'Lilita One',sans-serif;color:#fff;min-height:18px;margin-top:4px}
 #combo{font:22px/1 'Lilita One',sans-serif;color:var(--yel);opacity:0;transition:opacity .2s}
-.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);background:rgba(27,19,64,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 96px);background:rgba(27,19,64,.38);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
 .card{width:100%;max-width:400px;margin:auto;background:#fff;border-radius:28px;padding:22px 18px 18px;box-shadow:0 10px 0 rgba(27,19,64,.25);text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.6) translateY(40px);opacity:0}}
 h1{font:64px/1 'Lilita One',sans-serif;margin:0;color:var(--pink);letter-spacing:1px;text-shadow:0 5px 0 var(--ink)}
@@ -61,6 +61,7 @@ h1 b{position:absolute;right:-18px;bottom:-16px;font:22px/1 'Lilita One',sans-se
 @keyframes wig{50%{transform:rotate(4deg) translateY(-4px)}}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
 h2{font:34px/1.05 'Lilita One',sans-serif;margin:0}
+#set h2,#bug h2{padding:0 44px}
 .tag{font-weight:800;margin:6px 0 12px;color:var(--mute)}
 button{font:20px/1 'Lilita One',sans-serif;border:0;border-radius:18px;padding:15px 16px;width:100%;margin-top:10px;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 5px 0 #b8226a;transition:transform .08s}
 button:active{transform:translateY(4px);box-shadow:0 1px 0 #b8226a}
@@ -69,6 +70,10 @@ button.b2{background:var(--blue);box-shadow:0 5px 0 #2a3fb8}
 button.b2:active{box-shadow:0 1px 0 #2a3fb8}
 button.b4{background:var(--yel);color:var(--ink);box-shadow:0 5px 0 #d19a00}
 button.b4:active{box-shadow:0 1px 0 #d19a00}
+html.app .ov{padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+.xbw{position:sticky;top:calc(env(safe-area-inset-top) + 4px);height:0;display:flex;justify-content:flex-end;z-index:4;margin:-10px -6px 0 0}
+button.xb{width:46px;height:46px;padding:0;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ink);box-shadow:0 4px 0 rgba(27,19,64,.35)}
+button.xb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(27,19,64,.35)}
 button.b3{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 #d4cbf3}
 button:disabled{opacity:.45}
 button small{display:block;font:800 13px/1.2 Nunito,sans-serif;margin-top:4px;opacity:.9}
@@ -80,7 +85,7 @@ button small{display:block;font:800 13px/1.2 Nunito,sans-serif;margin-top:4px;op
 #top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 button.pill{width:auto;margin:0;padding:8px 14px;border-radius:99px;font:900 14px/1 Nunito,sans-serif;background:var(--yel);color:var(--ink);box-shadow:0 3px 0 #d19a00}
 button.pill:active{box-shadow:0 1px 0 #d19a00}
-.head{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+.head{display:flex;justify-content:space-between;align-items:center;padding:0 52px 0 4px}
 h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 #pRank{font:40px/1 'Lilita One',sans-serif;color:var(--pink);text-shadow:0 4px 0 var(--ink);margin:10px 0 6px}
 #ranks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
@@ -119,7 +124,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 #earn{margin:14px 0 4px;background:var(--soft);border-radius:18px;padding:12px}
 #earnN{font:30px/1 'Lilita One',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
 #shop .card{max-width:460px;padding:18px 14px 14px}
-#shopHead{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+#shopHead{display:flex;justify-content:space-between;align-items:center;padding:0 52px 0 4px}
 #tabs{display:flex;gap:6px;background:var(--soft);border-radius:16px;padding:5px;margin-top:12px}
 .tab{margin:0;padding:11px 8px;font-size:17px;background:transparent;color:var(--mute);box-shadow:none;border-radius:12px}
 .tab:active{box-shadow:none}.tab.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 #d4cbf3}
@@ -176,7 +181,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 </div>
 
 <div class="ov" id="prof" hidden>
-  <div class="card">
+  <div class="card"><div class="xbw"><button class="xb" id="pBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="head"><h2>Profile</h2><span class="chip"><i class="coin"></i><span id="pTok">0</span></span></div>
     <div id="pRank">Rookie</div>
     <div id="pTitle"></div>
@@ -195,7 +200,6 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <h3>Character mastery</h3>
     <p class="small" style="text-align:left;margin:-4px 0 8px">Every metre you climb levels up the character you're playing. Each level pays tokens. Level 5 unlocks a Gold style and level 10 a Shadow style: tap your equipped character in the Shop to switch.</p>
     <div id="mlist"></div>
-    <button class="b3" id="pBack">Back</button>
   </div>
 </div>
 
@@ -218,12 +222,11 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 </div>
 
 <div class="ov" id="shop" hidden>
-  <div class="card">
+  <div class="card"><div class="xbw"><button class="xb" id="sBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div id="shopHead"><h2>Shop</h2><span class="chip"><i class="coin"></i><span id="sTok">0</span></span></div>
     <div id="tabs" role="tablist"><button class="tab on" id="tabC" role="tab">Characters</button><button class="tab" id="tabT" role="tab">Get tokens</button></div>
     <div id="grid"></div>
     <div id="packs" hidden></div>
-    <button class="b3" id="sBack">Back</button>
   </div>
 </div>
 <div class="ov" id="pause" hidden>
@@ -236,7 +239,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 </div>
 
 <div class="ov" id="set" hidden>
-  <div class="card">
+  <div class="card"><div class="xbw"><button class="xb" id="setBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <h2>Settings</h2>
     <div class="tg"><span>Music</span><button class="sw" id="swMus" role="switch" aria-label="Music"></button></div>
     <div class="tg"><span>Sound effects</span><button class="sw" id="swSfx" role="switch" aria-label="Sound effects"></button></div>
@@ -253,19 +256,17 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     </ul></details>
     <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
-    <button id="setBack">Back</button>
     <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Your progress is saved on this device. No account needed. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
   </div>
 </div>
 <div class="ov" id="bug" hidden>
-  <div class="card">
+  <div class="card"><div class="xbw"><button class="xb" id="bugBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <h2>Report a problem</h2>
     <p class="small" style="text-align:left">Tell us what went wrong: what you tapped and what happened. Your phone type and game version are sent too, so we can fix it.</p>
     <textarea id="bugMsg" maxlength="1500" placeholder="Example: after I died, the Menu button didn't do anything"></textarea>
     <input id="bugWho" maxlength="60" placeholder="Your name or @ (optional)" autocomplete="off">
     <input class="hp" id="bugHp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button id="bugSend">Send</button>
-    <button class="b3" id="bugBack">Back</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -290,6 +291,7 @@ if(!save.set||typeof save.set!=='object')save.set={mus:1,sfx:1,vib:1};if(typeof 
 if(!save.ev||typeof save.ev!=='object')save.ev={};
 if(!save.mast||typeof save.mast!=='object')save.mast={};if(!save.style||typeof save.style!=='object')save.style={};if(typeof save.zone!=='number')save.zone=0;
 if(typeof save.rankPaid!=='number')save.rankPaid=0;delete save.rivals;delete save.skin;if(typeof save.tokens!=='number')save.tokens=0;
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('app');
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
 /* ---------- dates ---------- */

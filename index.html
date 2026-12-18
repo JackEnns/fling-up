@@ -1035,7 +1035,7 @@ function endRun(){
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.6';
+const VERSION='1.6.1';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
@@ -1304,9 +1304,13 @@ async function openLb(){for(const id of['menu','over'])$(id).hidden=true;$('lb')
     if(!mine&&save.name&&myS){const r=await lbRank(day,myS);const g=document.createElement('li');g.className='gap';g.textContent='• • •';L.append(g,lbRow(r,save.name,myS,true))}
     M.textContent=snap.empty?'No scores yet today. Be the first!':'Resets at midnight. Your best Daily score counts.'}
   catch(e){L.innerHTML='';M.textContent='Couldn\'t load the leaderboard. Check your internet and try again.'}}
-function renderAcct(){try{const u=O.user,linked=!!(u&&!u.isAnonymous),who=u&&(u.email||'your Google account');
+/* remember on this device that it's signed in, so the account shows right away while Firebase loads */
+function acHint(){try{return JSON.parse(localStorage.getItem('fling.acct')||'null')}catch(e){return null}}
+function acHintSet(u){try{if(u&&!u.isAnonymous)localStorage.setItem('fling.acct',JSON.stringify({who:u.email||'your Google account'}));else localStorage.removeItem('fling.acct')}catch(e){}}
+function renderAcct(){try{const u=O.user,hint=O.ready?null:acHint(),linked=O.ready?!!(u&&!u.isAnonymous):!!hint,who=O.ready?u&&(u.email||'your Google account'):hint&&hint.who;
+  if(O.ready)acHintSet(u);
   $('acName').textContent=save.name||'No name yet';
-  $('acSt').textContent=linked?'Progress saved to your account':O.ready?'Saved on this device only. Link an account to keep it safe.':'Progress saved on this device';
+  $('acSt').textContent=linked?'Signed in · progress saved to your account':O.ready?'Saved on this device only. Link an account to keep it safe.':'Progress saved on this device';
   $('bAcc').textContent=linked?'Account':'Save your progress';$('acOut').hidden=linked;$('acInBox').hidden=!linked;
   $('acWho').textContent=linked?'Signed in as '+who+'. Your progress saves automatically.':'';$('ageRow').hidden=!!save.age13}catch(e){}}
 function openAcc(from){O.accFrom=from||'set';for(const id of['set','lb'])$(id).hidden=true;$('acc').hidden=false;$('acc').querySelector('.cb').scrollTop=0;
@@ -1353,7 +1357,7 @@ $('acIn').onclick=async()=>{if(!ageOk())return;const v=emPw();if(!v)return;busy(
 $('acFor').onclick=async()=>{const em=$('acEm').value.trim();if(!/^\S+@\S+\.\S+$/.test(em)){accMsg('Type your email above first');return}
   try{await fbInit();await O.m.AU.sendPasswordResetEmail(O.m.auth,em);accMsg('If that email has an account, a reset link is on its way')}catch(e){accMsg(authErr(e))}};
 let outArm=0;$('acOutBtn').onclick=async()=>{if(Date.now()-outArm>4000){outArm=Date.now();$('acOutBtn').textContent='Tap again to sign out';return}
-  busy('acOutBtn',1,'Signing out...');try{await cloudPush(true);await O.m.AU.signOut(O.m.auth)}catch(e){logErr(e)}
+  busy('acOutBtn',1,'Signing out...');acHintSet(null);try{await cloudPush(true);await O.m.AU.signOut(O.m.auth)}catch(e){logErr(e)}
   try{localStorage.setItem(KEY,JSON.stringify({set:save.set,age13:save.age13||0}))}catch(e){}location.reload()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush(true)});
 
@@ -1368,7 +1372,7 @@ const start=()=>{showMenu();requestAnimationFrame(frame);
   try{const u=new URLSearchParams(location.search),r=document.referrer?new URL(document.referrer).hostname:'';const wasNew=!AN.id;
     track('session_start',{new_player:wasNew&&!save.runs,src:(u.get('s')||u.get('utm_source')||'').slice(0,30),ref:r===location.hostname?'':r,$current_url:location.origin+location.pathname,best:save.best});setTimeout(()=>anFlush(),3000)}catch(e){}
   chRead();chBanner();
-  if(ONLINE)setTimeout(()=>fbInit().catch(()=>{}),1200)};
+  if(ONLINE)setTimeout(()=>fbInit().catch(()=>{}),acHint()?200:1200)};
 window.claude?.hot?.snapshot?.(()=>({}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start();
 }

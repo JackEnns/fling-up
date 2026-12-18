@@ -1053,7 +1053,7 @@ function endRun(){
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.7';
+const VERSION='1.7.1';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
@@ -1248,8 +1248,10 @@ $('bugSend').onclick=async()=>{const msg=$('bugMsg').value.trim();if(msg.length<
     const j=await r.json().catch(()=>({}));if(!r.ok||j.success===false)throw new Error(j.message||('HTTP '+r.status));
     localStorage.setItem('fling.bugT',Date.now());$('bugMsg').value='';$('bugWho').value='';$('bug').hidden=true;$('set').hidden=false;toast('Sent! Thanks for helping make the game better');track('report_sent');beep(880,.1,'triangle',.1)}
   catch(e){logErr(e);$('bugSend').disabled=false;$('bugSend').textContent='Send';toast('Could not send. Check your internet and try again')}};
-let resetArm=0;$('sReset').onclick=()=>{if(Date.now()-resetArm<4000){try{localStorage.removeItem(KEY)}catch(e){}location.reload();return}
-  resetArm=Date.now();$('sReset').className='danger';$('sReset').textContent='Tap again to erase everything';beep(160,.12,'square',.06)};
+/* reset keeps settings, the 13+ answer and the account/username; 'fling.rst' makes the next cloud sync overwrite the account save instead of merging it back */
+let resetArm=0;$('sReset').onclick=()=>{if(Date.now()-resetArm<4000){try{localStorage.setItem(KEY,JSON.stringify({set:save.set,age13:save.age13}));localStorage.setItem('fling.rst','1');for(const k of['fling.gh','fling.ch'])localStorage.removeItem(k)}catch(e){}track('setting',{name:'reset'});location.reload();return}
+  const acct=(O.user&&!O.user.isAnonymous)||acHint();
+  resetArm=Date.now();$('sReset').className='danger';$('sReset').textContent=acct?'Tap again: erases your account progress too':'Tap again to erase everything';beep(160,.12,'square',.06)};
 
 /* ---------- online: invisible accounts, usernames, cloud save, daily leaderboard (Firebase, free plan) ----------
    SDK files are self-hosted in /fb. The config below is public by design; firestore-rules.txt protects the data. */
@@ -1280,8 +1282,10 @@ function mergeSave(c,how){if(!c||typeof c!=='object')return;
   if(c.lbSent&&typeof c.lbSent==='object'){save.lbSent=save.lbSent||{};for(const[d,v]of Object.entries(c.lbSent))save.lbSent[d]=Math.max(save.lbSent[d]||0,v||0)}
   if(c.age13)save.age13=1}
 async function cloudPull(how){const{FS,db}=O.m;const r=await FS.getDoc(FS.doc(db,'users',O.user.uid));let name='';
-  if(r.exists()){const d=r.data();name=d.name||'';let c=null;try{c=JSON.parse(d.save||'null')}catch(e){}if(c)mergeSave(c,how)}
-  save.name=name;store();O.pulled=1;cloudPush(true);if(mode==='menu'&&!$('menu').hidden)try{menuFill()}catch(e){}}
+  let rst=false;try{rst=!!localStorage.getItem('fling.rst');if(how==='switch'&&rst){localStorage.removeItem('fling.rst');rst=false}}catch(e){}
+  if(r.exists()){const d=r.data();name=d.name||'';let c=null;try{c=JSON.parse(d.save||'null')}catch(e){}if(c&&!rst)mergeSave(c,how)}
+  save.name=name;store();O.pulled=1;
+  if(rst){try{await FS.setDoc(FS.doc(db,'users',O.user.uid),{name:save.name||'',save:JSON.stringify(save),at:FS.serverTimestamp()});localStorage.removeItem('fling.rst')}catch(e){logErr(e)}}else cloudPush(true);if(mode==='menu'&&!$('menu').hidden)try{menuFill()}catch(e){}}
 async function cloudPush(force){try{if(!O.ready||!O.pulled)return;const now=Date.now();
   if(!force&&(now-O.lastPush<120000||(save.at||0)<=O.pushedAt))return;O.lastPush=now;O.pushedAt=save.at||now;
   const{FS,db}=O.m;await FS.setDoc(FS.doc(db,'users',O.user.uid),{name:save.name||'',save:JSON.stringify(save),at:FS.serverTimestamp()})}catch(e){logErr(e)}}

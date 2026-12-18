@@ -28,6 +28,8 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - Keep the game original: no copying of other games' names or art.
 
 ## Next up
+The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, then PostHog analytics, then Poki (then CrazyGames), then TikTok. Firebase accounts are ON HOLD until analytics prove retention.
+
 **Built:**
 - **Daily missions:** 3 a day, the same for everyone, seeded by date (`MIS`, `misAdd`, `save.mis`). Rewards are 25/40/60 tokens, plus 75 for finishing all 3.
 - **Endless zones:** Blue Sky 0, Sunset 150, Twilight 380, Night Sky 650, Outer Space 1000, Nebula 1500, and a secret zone, The Rift, at 2200. See `ZONES`/`ZFX` and `save.zone`. Endless only.
@@ -55,7 +57,7 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
     - Reaching The Rift (2200 m): Mythic
   - These are earned by playing, so they're the "brag" skins and can't be bought. Balance them using the Playwright and bot simulations (`sim.js` approach), so each goal is reachable by roughly: top 50% (Rare), top 15% (Epic), top 3% (Legendary), top 1% (Mythic).
 
-1. **Accounts with Firebase** (owner is creating the project and will paste the `firebaseConfig`).
+1. **Accounts with Firebase** (ON HOLD until analytics show retention; see CHECKLIST.md step 6).
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.
    - Add playflingup.com to Firebase Auth's authorized domains.
 2. Later:

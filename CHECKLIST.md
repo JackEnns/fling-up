@@ -5,6 +5,22 @@ Tick a box by changing `[ ]` to `[x]`, or just tell Claude it's done.
 
 Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say go. The "Go when" lines are the decision gates.
 
+## 🔖 Important links (bookmark these)
+| What | Link | Used for |
+|---|---|---|
+| The game | playflingup.com | Playing and sharing |
+| GitHub | github.com/JackEnns/fling-up | The game's code. Claude updates it here; every change goes live automatically |
+| Cloudflare | dash.cloudflare.com | Your domain (playflingup.com): renewal, DNS records |
+| Firebase | console.firebase.google.com/project/fling-up | Logins, usernames, cloud saves, leaderboard |
+| Google Search Console | search.google.com/search-console | How people find the game on Google |
+| Web3Forms | web3forms.com | Problem reports to your Gmail (after step 1) |
+| PostHog | us.posthog.com | Player stats (after step 2) |
+
+**Keep these safe:**
+- Turn on **auto-renew** for playflingup.com in Cloudflare (Domain Registration → Manage). If the domain expires, the game goes offline.
+- Turn on **2-step verification** in GitHub and Cloudflare too (Settings → Security). Google already has it.
+- Never share passwords, or the 2-step backup codes, with anyone, including Claude or ChatGPT.
+
 ---
 
 ## ✅ Already done

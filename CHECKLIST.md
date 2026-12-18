@@ -29,7 +29,7 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 - [x] Live at **playflingup.com** (auto-updates on every change)
 - [x] Fixed pages pulling down while aiming on phones, and made the Menu button sturdier
 - [x] Report a problem form built (waiting on the key, step 1)
-- [x] Analytics built (waiting on the PostHog key, step 2)
+- [x] Analytics LIVE in PostHog (Dec 18)
 - [x] Accounts, usernames, cloud save and the daily leaderboard (Firebase) built and live
 - [x] Google Search Console set up and sitemap submitted
 
@@ -44,26 +44,26 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 - [ ] Claude adds it and updates the game
 - [ ] Jack: in the game, tap **Settings → Report a problem**, send "test", then check Gmail
 
-## 2. Analytics with PostHog (Jack 5 min, then Claude)
+## 2. Analytics with PostHog — DONE (Dec 18)
 **Why:** right now there is zero player data. This shows visits, runs, Daily vs Endless, and Day 1/7/30 retention.
 
 Jack:
-- [ ] Safari → **posthog.com** → **Get started - free**
-- [ ] Sign up with your Gmail. Choose **US Cloud** when asked.
-- [ ] **Don't add a card.** The free plan is 1 million events a month. With no card, you can't be charged.
-- [ ] If it asks what you're building: pick **Product analytics** and skip the install steps
-- [ ] Go to **Settings → Project** and turn on **Discard client IP data**
-- [ ] On the same page, copy the **Project API key** (starts with `phc_`) → paste it to Claude. It's safe to share.
-- [ ] Tell Claude to ask for access to PostHog's site so Claude can check the data arrives (you'll get an approve button)
+- [x] Safari → **posthog.com** → **Get started - free**
+- [x] Sign up with your Gmail. Choose **US Cloud** when asked.
+- [x] **Don't add a card.** The free plan is 1 million events a month. With no card, you can't be charged.
+- [x] If it asks what you're building: pick **Product analytics** and skip the install steps
+- [x] Go to **Settings → Project** and turn on **Discard client IP data**
+- [x] On the same page, copy the **Project API key** (starts with `phc_`) → paste it to Claude. It's safe to share.
+- [x] Tell Claude to ask for access to PostHog's site so Claude can check the data arrives (you'll get an approve button)
 
 Claude:
-- [ ] Add the tracking code (~2 KB): sessions, runs, missions, rank/mastery/zones, shop, session length, errors
-- [ ] Add a **"Share anonymous stats"** switch in Settings (on by default)
-- [ ] Add a privacy page at **playflingup.com/privacy**
-- [ ] Test it: correct events, nothing sent when the switch is off, game unaffected if PostHog is down, old tests still pass
-- [ ] Update the game (version 1.4)
-- [ ] Jack plays 2 runs on his phone. Claude confirms the events arrived.
-- [ ] Claude builds the dashboard: funnel (visit → start → first run → return), D1/D7/D30 retention, Daily vs Endless, run length, where players quit
+- [x] Add the tracking code (~2 KB): sessions, runs, missions, rank/mastery/zones, shop, session length, errors
+- [x] Add a **"Share anonymous stats"** switch in Settings (on by default)
+- [x] Add a privacy page at **playflingup.com/privacy**
+- [x] Test it: correct events, nothing sent when the switch is off, game unaffected if PostHog is down, old tests still pass
+- [x] Update the game (version 1.4)
+- [x] Jack plays 2 runs on his phone. Claude confirms the events arrived.
+- [x] Claude builds the dashboard: funnel (visit → start → first run → return), D1/D7/D30 retention, Daily vs Endless, run length, where players quit
 
 Use tagged links everywhere so we know where players come from:
 - TikTok bio: `playflingup.com/?s=tiktok`

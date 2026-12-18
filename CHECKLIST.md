@@ -12,6 +12,9 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 - [x] Live at **playflingup.com** (auto-updates on every change)
 - [x] Fixed pages pulling down while aiming on phones, and made the Menu button sturdier
 - [x] Report a problem form built (waiting on the key, step 1)
+- [x] Analytics built (waiting on the PostHog key, step 2)
+- [x] Accounts, usernames, cloud save and the daily leaderboard (Firebase) built and live
+- [x] Google Search Console set up and sitemap submitted
 
 ---
 
@@ -90,7 +93,7 @@ Use tagged links everywhere so we know where players come from:
 
 ## ⏸ Waiting for numbers
 
-## 6. Firebase accounts and cloud save (ON HOLD)
+## 6. Firebase accounts and cloud save (DONE, built early at Jack's request)
 **Go when:** analytics show Day 7 retention is decent (about 10%+) **and** ~500+ players. Or when many players report lost progress (Safari deletes saves after 7 days away).
 **Why wait:** sign-up screens scare off new players before we know they like the game.
 
@@ -140,7 +143,7 @@ Claude:
 ## 💡 Saved ideas (don't build until Jack says)
 - **Sky Boxes:** loot boxes with skins, opened only with tokens earned by playing, odds always shown, a guaranteed rare after a few boxes (no money boxes, because of the law and Apple's rules)
 - **Achievement skins:** e.g. 1000m in one run = Epic skin, reaching The Rift = Mythic
-- **Google Search Console:** helps Google find playflingup.com faster (optional, Claude can give steps)
+- **Bing Webmaster Tools:** bing.com/webmasters → Import from Google Search Console (2 min)
 
 ## Running costs right now
 - Domain playflingup.com: about **$11/year** (Cloudflare)

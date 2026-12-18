@@ -293,6 +293,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
       <li>Tokens come from how high you climb (Daily Climb pays double). Daily missions give extra tokens. Spend them in the Shop on new characters.</li>
       <li>Keep climbing: the gloom below gets faster the higher you go.</li>
       <li>Daily Climb: same tower for everyone, 3 tries, a new world every day.</li>
+      <li>Race your ghost: a see-through copy of you shows your best. In the Daily Climb it replays your best try today.</li>
       <li>After a run, tap Challenge to send your score card to a friend. When they open it, the game dares them to beat you.</li>
     </ul></details>
     <button class="b2" id="sBug">Report a problem</button>
@@ -627,7 +628,8 @@ function newRun(m){
   AN.runs++;track('run_start',{mode:m,world:W.id,try:m==='daily'?save.daily[day].tries:0,char:save.char});
   st.plats.push({x:WW/2-80,y:R,w:160,type:'n',vx:0,cr:-1,id:0,fall:0});
   st.p.on=st.plats[0];
-  st.topY=R;st.pid=1;st.prevC=WW/2;
+  st.topY=R;st.pid=1;st.prevC=WW/2;st.rec=[];st.recT=0;st.passed=0;st.bestH0=(m==='daily'?(save.daily[day]||{}).h:save.bestH)||0;
+  st.gh=null;if(m==='daily'){const g=ghGet();if(g&&g.day===day&&Array.isArray(g.r)&&g.r.length>20)st.gh=g}
   gen();
   parts=[];floats=[];slow=1;
   $('hud').hidden=false;$('hint').hidden=false;
@@ -690,6 +692,8 @@ function trailCol(tr){if(tr==='rainbow')return'hsl('+((performance.now()/4)%360)
 /* ---------- update ---------- */
 function update(dt){
   const p=st.p;st.t+=dt;
+  if(!st.dead){st.recT+=dt;while(st.recT>=.1){st.recT-=.1;if(st.rec.length<18000)st.rec.push(Math.round(p.x),Math.round(p.y))}}
+  {const bh=st.bestH0;if(bh>0&&!st.passed&&!st.dead&&st.maxH>bh){st.passed=1;toast('👻 You passed your ghost! New best!');buzz([15,30,15]);[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.07),i*80))}}
   for(const pl of st.plats){
     if(pl.type==='m'){pl.x+=pl.vx*dt;if(pl.x<8||pl.x+pl.w>WW-8){pl.vx*=-1;pl.x=Math.max(8,Math.min(WW-8-pl.w,pl.x))}}
     if(pl.cr>=0){pl.cr+=dt;if(pl.cr>CRUMBLE){pl.fall+=dt;pl.y+=2700*pl.fall*dt;if(p.on===pl){p.on=null;p.vy=0;st.aim=null}}}
@@ -914,6 +918,7 @@ function draw(){
   for(const q of parts){ctx.globalAlpha=Math.max(0,Math.min(1,q.l*1.6));if(q.ring){ctx.strokeStyle=q.c;ctx.lineWidth=4*q.l/.35+1;ctx.beginPath();ctx.arc(q.x,q.y,R+(.35-q.l)*220,0,7);ctx.stroke()}else if(q.line){ctx.strokeStyle=q.c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x-q.vx*.08,q.y);ctx.stroke()}else{ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill()}}ctx.globalAlpha=1;
   for(const m of st.mets){if(m.warn>0){const a=.25+.25*Math.sin(tm*25);ctx.fillStyle='rgba(255,60,60,'+a+')';ctx.fillRect(m.x-16,cam,32,VH);ctx.fillStyle='#ff3d3d';ctx.font='30px "Lilita One"';ctx.textAlign='center';ctx.fillText('!',m.x,cam+70);continue}
     ctx.fillStyle='#6b3a2a';ctx.beginPath();ctx.arc(m.x,m.y,14,0,7);ctx.fill();ctx.fillStyle='#8a5040';ctx.beginPath();ctx.arc(m.x-4,m.y-4,5,0,7);ctx.arc(m.x+5,m.y+4,3,0,7);ctx.fill()}
+  drawGhosts(tm);
   if(!st.dead)player(p,tm);
   ctx.textAlign='center';for(const f of floats){ctx.globalAlpha=Math.min(1,f.l*2);ctx.font=f.sz*(1+(1-f.l)*.15)+'px "Lilita One"';ctx.lineWidth=5;ctx.strokeStyle='#1b1340';ctx.strokeText(f.t,f.x,f.y);ctx.fillStyle=f.c;ctx.fillText(f.t,f.x,f.y)}ctx.globalAlpha=1;
   const GL=W.gl||['40,10,70','#14052a','#ff4f9a'];const vy=st.voidY,gg=ctx.createLinearGradient(0,vy-90,0,vy+60);gg.addColorStop(0,'rgba('+GL[0]+',0)');gg.addColorStop(.6,'rgba('+GL[0]+',.85)');gg.addColorStop(1,GL[1]);
@@ -934,6 +939,16 @@ function item(k,r,rot){const c=ctx;
   if(k==='egg'){c.fillStyle=['#f9a8d4','#a78bfa','#7dd3fc','#fde047'][Math.abs(Math.round(rot*5))%4];c.strokeStyle='#ffffff';c.lineWidth=2;c.beginPath();c.ellipse(0,0,r*.7,r*.95,0,0,7);c.fill();c.beginPath();c.moveTo(-r*.68,0);for(let i=0;i<=6;i++)c.lineTo(-r*.68+i*r*.227,i%2?-3:3);c.stroke()}
   if(k==='candy'){c.fillStyle='#f97316';c.beginPath();c.moveTo(-r*.5,0);c.lineTo(-r*1.1,-r*.45);c.lineTo(-r*1.1,r*.45);c.closePath();c.moveTo(r*.5,0);c.lineTo(r*1.1,-r*.45);c.lineTo(r*1.1,r*.45);c.closePath();c.fill();c.fillStyle='#a855f7';c.beginPath();c.arc(0,0,r*.58,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(0,0,r*.32,0,4);c.stroke()}
   if(k==='acorn'){c.fillStyle='#b45309';c.beginPath();c.ellipse(0,r*.15,r*.55,r*.7,0,0,7);c.fill();c.fillStyle='#78350f';c.beginPath();c.ellipse(0,-r*.35,r*.72,r*.35,0,0,7);c.fill();c.fillRect(-1.5,-r*.9,3,r*.4)}}
+/* ---------- ghost of your best: replay in Daily (same tower all day), waiting at your best height in Endless ---------- */
+function ghGet(){try{return JSON.parse(localStorage.getItem('fling.gh')||'null')}catch(e){return null}}
+function ghostAt(x,y,ch,tm,a,label){ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;try{drawChar(ctx,sty(ch),tm,-Math.PI/2,0)}catch(e){}
+  if(label){ctx.globalAlpha=Math.min(1,a*2);ctx.font='13px "Lilita One"';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='rgba(27,19,64,.6)';ctx.strokeText(label,0,-R-10);ctx.fillStyle='#fff';ctx.fillText(label,0,-R-10)}
+  ctx.restore();ctx.globalAlpha=1}
+function drawGhosts(tm){const cam=st.cam;
+  if(st.gh){const R2=st.gh.r,n=R2.length/2,f=st.t/.1,i=Math.min(n-1,Math.floor(f)),j=Math.min(n-1,i+1),k=f-Math.floor(f);
+    const x=R2[i*2]+(R2[j*2]-R2[i*2])*k,y=R2[i*2+1]+(R2[j*2+1]-R2[i*2+1])*k,over=f-(n-1),a=over>0?Math.max(0,.4-over*.04):.4;
+    if(a>0&&y>cam-60&&y<cam+VH+60)ghostAt(x,y,charOf(st.gh.ch),tm,a,'BEST')}
+  else if(runMode!=='daily'&&st.bestH0>0&&!st.passed){const y=-st.bestH0*20-R-2;if(y>cam-60&&y<cam+VH+60)ghostAt(36,y+Math.sin(tm*2.5)*4,charOf(save.char),tm,.42,'')}}
 function player(p,tm){
   ctx.save();ctx.translate(p.x,p.y);
   let sx=1,sy=1;
@@ -1030,6 +1045,7 @@ function endRun(){
   requestAnimationFrame(tick);
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
   lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
+  if(isDaily&&save.daily[st.day]&&save.daily[st.day].best===s&&st.rec.length>20)try{localStorage.setItem('fling.gh',JSON.stringify({day:st.day,s,ch:save.char,r:st.rec}))}catch(e){}
   try{chEnd(s,isDaily)}catch(e){logErr(e)}
   track('run_end',{mode:runMode,world:W.id,metres:h,score:s,secs:Math.round((Date.now()-st.t0)/1000),stars:st.starN,perfects:st.pc,zone:st.zone||0,new_best:isNew,tokens:gain,how:st.quit?'quit':'fell',char:cid,first_run:save.runs===1});
   $('oLb').hidden=!(isDaily&&ONLINE);if(isDaily&&ONLINE)lbAfterRun(st.day);else cloudPush();
@@ -1037,7 +1053,7 @@ function endRun(){
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.6.1';
+const VERSION='1.7';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));

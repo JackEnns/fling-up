@@ -29,6 +29,8 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 - [x] Live at **playflingup.com** (auto-updates on every change)
 - [x] Fixed pages pulling down while aiming on phones, and made the Menu button sturdier
 - [x] Report a problem form built (waiting on the key, step 1)
+- [x] Friend challenges: score card image + "beat my score" links (Dec 18, overnight)
+- [x] Full error check: all screens, phone sizes, broken saves, holidays (Dec 18, overnight)
 - [x] Analytics LIVE in PostHog (Dec 18)
 - [x] Accounts, usernames, cloud save and the daily leaderboard (Firebase) built and live
 - [x] Google Search Console set up and sitemap submitted

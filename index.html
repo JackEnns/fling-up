@@ -34,6 +34,12 @@ body{position:fixed;inset:0;width:100%}
 #score{font:44px/1 'Lilita One',sans-serif;transition:transform .12s}
 #score.pop{transform:scale(1.25)}
 #sub{font-weight:900;font-size:14px;margin-top:4px}
+#chT{font-weight:900;font-size:13px;margin-top:6px;background:rgba(27,19,64,.35);border-radius:10px;padding:3px 8px;display:inline-block}#chT.won{background:#ffd23f;color:#1b1340;text-shadow:none}
+#chal{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#ff4f9a,#9b5cff);color:#fff;border-radius:18px;padding:10px 10px 10px 14px;margin:6px 0 2px;text-align:left;box-shadow:0 5px 0 #6a2bb8;animation:chIn .5s cubic-bezier(.3,1.6,.5,1)}
+#chal[hidden]{display:none}#chal .tx{flex:1;font-weight:800;font-size:14px;line-height:1.25}#chal .tx b{font:19px/1.1 'Lilita One',sans-serif;display:block}
+#chal button{width:auto;margin:0;padding:10px 14px;font-size:17px;background:#fff;color:#ff4f9a;box-shadow:0 4px 0 rgba(27,19,64,.3)}#chal button.x{background:none;box-shadow:none;color:#fff;padding:6px;font-size:20px}
+@keyframes chIn{from{transform:scale(.6);opacity:0}}
+#oCh{font-weight:800;margin:6px 0 2px}#oCh b{color:#ff4f9a}
 #bSet svg{display:block}
 #topR{display:flex;gap:8px;align-items:center}
 button.pill#bSet{padding:6px;background:var(--soft);box-shadow:0 3px 0 #d4cbf3;display:flex}
@@ -184,7 +190,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
-  <div><div id="score">0</div><div id="sub">0 m</div></div>
+  <div><div id="score">0</div><div id="sub">0 m</div><div id="chT" hidden></div></div>
   <div id="right"><div id="stars">★ 0</div><div id="combo">PERFECT x2</div><div id="mode"></div><div id="wind"></div></div>
 </div>
 <div id="hint" hidden>Pull back &amp; let go!</div>
@@ -195,6 +201,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <h1><span>F</span><span style="animation-delay:.1s">L</span><span style="animation-delay:.2s">I</span><span style="animation-delay:.3s">N</span><span style="animation-delay:.4s">G</span><b>UP!</b></h1>
     <canvas id="hero" width="240" height="240"></canvas>
     <button id="bPlay" hidden>Play<small>Pull back &amp; let go to fling</small></button>
+    <div id="chal" hidden><div class="tx" id="chTx"></div><button id="chGo">Accept</button><button class="x" id="chX" aria-label="Dismiss challenge">✕</button></div>
     <button id="bDaily"><span id="dName">Daily Climb</span><small id="tries"></small></button>
     <button class="b3 slim" id="bLb">🏆 Today's leaderboard</button>
     <div class="row"><button class="b2" id="bEndless">Endless<small>classic sky · 1x</small></button><button class="b4" id="bShop">Shop<small>characters</small></button></div>
@@ -234,6 +241,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <div id="big">0</div>
     <div class="small" id="oDet"></div>
     <div id="oNew"></div>
+    <div class="small" id="oCh" hidden></div>
     <button class="b3 slim" id="oLb" hidden>🏆 Leaderboard</button>
     <div id="earn">
       <div id="earnN"><i class="coin"></i><span id="eTok">+0</span></div>
@@ -242,7 +250,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
       <div class="small" id="eGoal"></div>
       <div class="small" id="eRuns" style="margin-top:8px"></div>
     </div>
-    <div class="row"><button id="bAgain">Again</button><button class="b2" id="bBrag">Copy score</button></div>
+    <div class="row"><button id="bAgain">Again</button><button class="b2" id="bBrag">Challenge<small>dare a friend</small></button></div>
     <div class="row"><button class="b4" id="bShop2">Shop</button><button class="b3" id="bHome">Menu</button></div>
   </div>
 </div>
@@ -283,6 +291,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
       <li>Tokens come from how high you climb (Daily Climb pays double). Daily missions give extra tokens. Spend them in the Shop on new characters.</li>
       <li>Keep climbing: the gloom below gets faster the higher you go.</li>
       <li>Daily Climb: same tower for everyone, 3 tries, a new world every day.</li>
+      <li>After a run, tap Challenge to send your score card to a friend. When they open it, the game dares them to beat you.</li>
     </ul></details>
     <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
@@ -347,7 +356,8 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
 const WW=420;let S=1,VH=800,DPR=1,OX=0,EX=0;
-function resize(){DPR=Math.min(devicePixelRatio||1,2.5);cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);S=Math.min(innerWidth/WW,innerHeight/640);OX=(innerWidth-WW*S)/2;EX=OX/S;VH=innerHeight/S}
+let DPRMAX=2.5,fpsN=0,fpsT=0;/* auto quality: lower sharpness on slow phones to stay smooth */
+function resize(){DPR=Math.min(devicePixelRatio||1,DPRMAX);cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);S=Math.min(innerWidth/WW,innerHeight/640);OX=(innerWidth-WW*S)/2;EX=OX/S;VH=innerHeight/S}
 addEventListener('resize',resize);resize();
 
 /* ---------- save ---------- */
@@ -756,7 +766,7 @@ function die(){
 let lastShown=-1;
 function updHud(){
   const s=score();
-  if(s!==lastShown){$('score').textContent=s;if(lastShown>=0){const e=$('score');e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),120)}lastShown=s}
+  if(s!==lastShown){$('score').textContent=s;chTick(s);if(lastShown>=0){const e=$('score');e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),120)}lastShown=s}
   $('sub').textContent=heightM()+' m';
   $('stars').textContent='★ '+st.starN;
   const c=$('combo');if(st.perfect>1){c.textContent='PERFECT x'+st.perfect;c.style.opacity=1}else c.style.opacity=0;
@@ -937,6 +947,7 @@ function player(p,tm){
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;
+  if(st&&!paused&&!document.hidden&&DPRMAX>1.5){const raw=now-(frame.p||now);frame.p=now;if(raw>0&&raw<200){fpsT+=raw;if(++fpsN>=120){if(fpsT/fpsN>24&&DPR>1.5){DPRMAX=Math.max(1.5,DPR-.5);resize()}fpsN=fpsT=0}}}else frame.p=0;
   try{
     if(st&&!paused){
       slow+=(1-slow)*Math.min(1,dt*2);
@@ -993,7 +1004,7 @@ function endRun(){
   $('hud').hidden=true;$('hint').hidden=true;setMusic('menu');applyVol();
   if(isNew&&save.best>0)for(let i=0;i<70;i++)parts.push({x:Math.random()*WW,y:st.cam-20-Math.random()*200,vx:(Math.random()-.5)*140,vy:60+Math.random()*120,g:120,l:2+Math.random()*1.5,r:3+Math.random()*3,c:['#ff4f9a','#ffd23f','#4fd8ff','#7ce35a','#9b5cff'][i%5]});
   $('oMode').textContent=isDaily?'Daily #'+st.dayN+' · '+W.n:'Endless';
-  $('oDet').textContent=h+' m high · '+st.starN+' stars';
+  $('oDet').textContent=h+' m high · '+st.starN+(st.starN===1?' star':' stars');
   const newRank=rankNow();
   $('oNew').innerHTML=newRank>oldRank?'<span class="badge">RANK UP: '+RANKS[newRank][1]+'! +'+rankBonus+' tokens</span>':isNew&&save.best>0?'<span class="badge">NEW BEST!</span>':'';
   const why=[tk.base+' climb'];if(tk.mil)why.push(tk.mil+' milestones');if(isDaily)why.push(tokMult()+'x '+W.n);if(bonus)why.push(bonus+' daily bonus');if(st.misTok)why.push(st.misTok+' missions');if(mTok)why.push(mTok+' mastery');if(rankBonus)why.push(rankBonus+' rank up');
@@ -1017,18 +1028,82 @@ function endRun(){
   requestAnimationFrame(tick);
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
   lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
+  try{chEnd(s,isDaily)}catch(e){logErr(e)}
   track('run_end',{mode:runMode,world:W.id,metres:h,score:s,secs:Math.round((Date.now()-st.t0)/1000),stars:st.starN,perfects:st.pc,zone:st.zone||0,new_best:isNew,tokens:gain,how:st.quit?'quit':'fell',char:cid,first_run:save.runs===1});
   $('oLb').hidden=!(isDaily&&ONLINE);if(isDaily&&ONLINE)lbAfterRun(st.day);else cloudPush();
   if(newRank>oldRank)track('progress',{kind:'rank',value:newRank,name:RANKS[newRank][1]});
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.5';
+const VERSION='1.6';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
 const STORE=false;/* true only in the App Store build, where token packs are real purchases */
 const SITE=/^https?:$/.test(location.protocol)&&!/claude|anthropic|usercontent|localhost/.test(location.host)?location.origin+location.pathname.replace(/index\.html$/,''):'';
+
+/* ---------- friend challenges: share a score card + link; friends who open it get dared to beat it ---------- */
+const CH_URL='https://playflingup.com/';
+function chGet(){try{const c=JSON.parse(localStorage.getItem('fling.ch')||'null');if(!c||Date.now()-c.at>7*864e5||c.done)return null;return c}catch(e){return null}}
+function chRead(){try{const u=new URLSearchParams(location.search);if(!u.has('vs'))return;
+  const v=Math.max(1,Math.min(99999,parseInt(u.get('vs'),10)||0)),by0=(u.get('by')||'').slice(0,16);
+  const by=/^[A-Za-z0-9_]{3,16}$/.test(by0)&&!nameErr(by0)?by0:'A friend';
+  const m=u.get('m')==='d'?'d':'e',d=/^\d{4}-\d{2}-\d{2}$/.test(u.get('d')||'')?u.get('d'):'',k=/^[a-z]{2,12}$/.test(u.get('k')||'')?u.get('k'):'blobby',h=Math.max(0,Math.min(9999,parseInt(u.get('h'),10)||0));
+  if(by!=='A friend'&&by===save.name)return;
+  localStorage.setItem('fling.ch',JSON.stringify({by,s:v,h,m,d,k,at:Date.now()}));track('challenge',{step:'open',mode:m,score:v});
+  history.replaceState(null,'',location.pathname)}catch(e){logErr(e)}}
+function chBanner(){const c=chGet(),el=$('chal');if(!c){el.hidden=true;return}
+  const daily=c.m==='d'&&c.d===today();
+  $('chTx').innerHTML='<b>⚔️ '+c.by+' challenged you!</b>Beat '+fmt(c.s)+(daily?' on today\'s Daily':c.m==='d'?' (their Daily score)':' in Endless');el.hidden=false}
+function chTarget(){const c=chGet();return c&&st?c:null}
+let chShown=-1;
+function chTick(s){const c=chTarget(),e=$('chT');if(!c){e.hidden=true;return}
+  if(st.chWon===undefined){st.chWon=false;e.hidden=false;e.classList.remove('won')}
+  if(!st.chWon&&s>c.s){st.chWon=true;e.textContent='✓ Beat '+c.by+'!';e.classList.add('won');toast('🔥 You passed '+c.by+'!');buzz([15,30,15]);[659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.07),i*80))}
+  else if(!st.chWon)e.textContent='Beat '+c.by+': '+fmt(c.s)}
+function chEnd(s,isDaily){const c=chGet(),o=$('oCh');o.hidden=true;
+  if(c){o.hidden=false;
+    if(s>c.s){o.innerHTML='🏆 You beat <b>'+c.by+'</b> ('+fmt(c.s)+')! Tap Challenge to send it back';c.done=1;localStorage.setItem('fling.ch',JSON.stringify(c));track('challenge',{step:'beat',score:s,target:c.s})}
+    else o.innerHTML='<b>'+c.by+'</b>: '+fmt(c.s)+' · you need '+fmt(c.s-s+1)+' more'}
+  chCard=null;setTimeout(()=>chMake().catch(e=>logErr(e)),400)}
+function chInfo(){const r=lastRun;if(!r)return null;let s=r.s,h=r.h;
+  if(r.isDaily){const d=save.daily[r.day];if(d&&d.best>s){s=d.best;h=d.h||h}}
+  const q=new URLSearchParams({s:'ch',vs:s,h,m:r.isDaily?'d':'e',k:save.char});if(r.isDaily)q.set('d',r.day);if(save.name)q.set('by',save.name);
+  return{s,h,url:(SITE||CH_URL)+'?'+q}}
+let chCard=null;
+async function chMake(){const r=lastRun,i=chInfo();if(!r||!i)return null;
+  const Wd=1080,Hd=1920,c=document.createElement('canvas');c.width=Wd;c.height=Hd;const g=c.getContext('2d');if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+  try{await document.fonts.load("100px 'Lilita One'");await document.fonts.load("900 40px Nunito")}catch(e){}
+  const wd=r.isDaily?WORLDS.find(w=>w.n===r.wn)||WORLDS[0]:WORLDS[0],bg=wd.bg||WORLDS[0].bg;
+  const gr=g.createLinearGradient(0,0,0,Hd);gr.addColorStop(0,bg[bg.length-1][1]);gr.addColorStop(.55,bg[Math.min(1,bg.length-1)][1]);gr.addColorStop(1,bg[0][2]);g.fillStyle=gr;g.fillRect(0,0,Wd,Hd);
+  let sd=i.s*7+3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let k=0;k<70;k++){g.fillStyle='rgba(255,255,255,'+(.25+rnd()*.6)+')';const x=rnd()*Wd,y=rnd()*Hd*.7,z=2+rnd()*5;g.beginPath();g.arc(x,y,z,0,7);g.fill()}
+  g.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<6;k++){const x=rnd()*Wd,y=900+rnd()*900,w=140+rnd()*160;for(let j=0;j<4;j++){g.beginPath();g.arc(x+j*w/4,y-(j%2)*30,w/4.2,0,7);g.fill()}}
+  // platforms climbing + dotted fling arc
+  const plats=[[200,1640],[640,1450],[300,1270],[740,1110]];g.lineCap='round';
+  for(const [x,y] of plats){g.fillStyle='rgba(27,19,64,.25)';g.beginPath();g.roundRect(x-110,y+10,220,40,20);g.fill();g.fillStyle='#fff';g.beginPath();g.roundRect(x-110,y,220,40,20);g.fill()}
+  g.setLineDash([2,34]);g.lineWidth=16;g.strokeStyle='rgba(255,255,255,.9)';g.beginPath();g.moveTo(200,1610);g.quadraticCurveTo(400,1270,640,1420);g.moveTo(640,1420);g.quadraticCurveTo(500,1080,300,1240);g.moveTo(300,1240);g.quadraticCurveTo(560,880,700,1060);g.stroke();g.setLineDash([]);
+  // hero character, big
+  const pc=document.createElement('canvas');pc.width=pc.height=520;preview(pc,sty(charOf(save.char)),.3,false,62);g.drawImage(pc,740-220,1110-398,440,440);
+  // logo
+  const txt=(t,x,y,sz,fill,sh,al='center',fnt="'Lilita One'",wt='')=>{g.font=wt+sz+'px '+fnt+',sans-serif';g.textAlign=al;g.textBaseline='alphabetic';g.lineJoin='round';if(sh){g.fillStyle=sh;g.fillText(t,x,y+sz*.08)}g.fillStyle=fill;g.fillText(t,x,y)};
+  g.save();g.translate(Wd/2,230);g.rotate(-.05);txt('FLING',-40,0,190,'#ff4f9a','#1b1340');g.fillStyle='#ffd23f';g.beginPath();g.roundRect(170,-20,230,120,26);g.fill();g.strokeStyle='#1b1340';g.lineWidth=10;g.stroke();txt('UP!',285,72,96,'#1b1340');g.restore();
+  // score panel
+  g.fillStyle='rgba(27,19,64,.55)';g.beginPath();g.roundRect(90,350,900,450,60);g.fill();
+  txt(r.isDaily?'DAILY #'+r.dayN+' · '+r.wn.toUpperCase():'ENDLESS',Wd/2,440,54,'#ffd23f');
+  txt(fmt(i.s),Wd/2,665,240,'#fff','#ff4f9a');
+  txt(i.h+' m high'+(save.name?' · '+save.name:''),Wd/2,750,54,'rgba(255,255,255,.92)',null,'center','Nunito','900 ');
+  // call to action
+  g.save();g.translate(Wd/2,1785);g.rotate(.02);g.fillStyle='#ffd23f';g.beginPath();g.roundRect(-400,-95,800,150,40);g.fill();g.strokeStyle='#1b1340';g.lineWidth=10;g.stroke();txt('CAN YOU BEAT ME?',0,10,84,'#1b1340');g.restore();
+  txt('playflingup.com',Wd/2,1895,46,'#1b1340',null,'center','Nunito','900 ');
+  const blob=await new Promise(res=>c.toBlob(res,'image/png'));chCard={blob,i,url:URL.createObjectURL(blob)};return chCard}
+async function chShare(){const i=chInfo();if(!i)return;
+  const msg=(save.name?save.name+' scored ':'I scored ')+fmt(i.s)+' in FLING UP! Can you beat it? 🔥\n'+i.url;
+  let file=null;try{if(chCard&&chCard.i.s===i.s)file=new File([chCard.blob],'fling-up-score.png',{type:'image/png'})}catch(e){}
+  try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:msg});track('share',{what:'challenge',how:'card'});return}
+    if(navigator.share){await navigator.share({text:msg});track('share',{what:'challenge',how:'link'});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  copy(msg,'Challenge link copied! Send it to a friend');track('share',{what:'challenge',how:'copy'})}
 function scoreText(){
   if(lastRun&&lastRun.isDaily){const d=save.daily[lastRun.day]||{best:lastRun.s,h:lastRun.h};const lvl=Math.min(10,Math.round(d.h/80));
     return'FLING UP! Daily #'+lastRun.dayN+' · '+lastRun.wn+'\nScore '+d.best+' · '+d.h+' m\n'+'🟪'.repeat(lvl)+'⬜'.repeat(10-lvl)+'\nSame tower for everyone today. Can you beat it?'+(SITE?'\n'+SITE:'')}
@@ -1047,7 +1122,7 @@ function menuFill(){setMusic('menu');applyVol();
   const r=rankNow();$('bProf').textContent=RANKS[r][1]+' ›';$('mTok').textContent=fmt(save.tokens);
   if(!(save.lastDay===today()||save.lastDay===yesterday()))save.streak=0;
   W=WORLDS[0];const tw=worldFor(new Date()),tm2=new Date();tm2.setDate(tm2.getDate()+1);const nw=worldFor(tm2);
-  $('bPlay').hidden=true;renderMis();
+  $('bPlay').hidden=true;renderMis();chBanner();
   const d=save.daily[today()];
   const left=3-(d?d.tries:0);$('bDaily').disabled=left<=0;
   const hc=tw.evKey&&CHARS.find(c=>c.hol===tw.id);
@@ -1122,6 +1197,8 @@ $('grid').addEventListener('click',e=>{
 });
 
 $('bDaily').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('daily');beep(523,.1,'triangle')};
+$('chGo').onclick=()=>{const c=chGet();if(!c)return;unlockAudio();$('menu').hidden=true;const d=save.daily[today()];newRun(c.m==='d'&&c.d===today()&&!(d&&d.tries>=3)?'daily':'endless');beep(523,.1,'triangle');track('challenge',{step:'accept'})};
+$('chX').onclick=()=>{try{localStorage.removeItem('fling.ch')}catch(e){}$('chal').hidden=true;track('challenge',{step:'dismiss'})};
 $('bEndless').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};
 function setPause(v){if(v&&(mode!=='play'||!st||st.dead))return;paused=v;$('pause').hidden=!v;if(v){down=null;st.aim=null}else last=performance.now();applyVol()}
 $('pResume').onclick=()=>{$('set').hidden=true;setPause(false);beep(600,.06,'triangle')};
@@ -1285,11 +1362,12 @@ $('bPlay').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');be
 $('sBack').onclick=showMenu;
 $('bAgain').onclick=()=>{$('over').hidden=true;newRun(lastRun&&lastRun.isDaily?'daily':'endless')};
 $('bHome').onclick=showMenu;
-$('bBrag').onclick=()=>{copy(scoreText());track('share',{what:'score'})};
+$('bBrag').onclick=chShare;
 
 const start=()=>{showMenu();requestAnimationFrame(frame);
   try{const u=new URLSearchParams(location.search),r=document.referrer?new URL(document.referrer).hostname:'';const wasNew=!AN.id;
     track('session_start',{new_player:wasNew&&!save.runs,src:(u.get('s')||u.get('utm_source')||'').slice(0,30),ref:r===location.hostname?'':r,$current_url:location.origin+location.pathname,best:save.best});setTimeout(()=>anFlush(),3000)}catch(e){}
+  chRead();chBanner();
   if(ONLINE)setTimeout(()=>fbInit().catch(()=>{}),1200)};
 window.claude?.hot?.snapshot?.(()=>({}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start();

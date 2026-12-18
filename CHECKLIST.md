@@ -13,6 +13,7 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 | Cloudflare | dash.cloudflare.com | Your domain (playflingup.com): renewal, DNS records |
 | Firebase | console.firebase.google.com/project/fling-up | Logins, usernames, cloud saves, leaderboard |
 | Google Search Console | search.google.com/search-console | How people find the game on Google |
+| Code galaxy (3D) | claude.ai/artifact/3g5G7UuAYWbwYo4JB1zeQh | The interactive 3D map of the game's code (private to you) |
 | Web3Forms | web3forms.com | Problem reports to your Gmail (after step 1) |
 | PostHog | us.posthog.com | Player stats (after step 2) |
 

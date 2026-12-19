@@ -44,7 +44,8 @@ body{position:fixed;inset:0;width:100%}
 #oCh{font-weight:800;margin:6px 0 2px}#oCh b{color:#ff4f9a}
 #bSet svg{display:block}
 #topR{display:flex;gap:8px;align-items:center}
-button.pill#bSet{padding:6px;background:var(--soft);box-shadow:0 3px 0 #d4cbf3;display:flex}
+button.pill#bSet,button.pill#bMe{padding:6px;background:var(--soft);box-shadow:0 3px 0 #d4cbf3;display:flex}
+#bMe{position:relative}#bMe svg{display:block}#bMe.dot::after{content:'';position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:var(--pink);border:2px solid #fff}
 .tg{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:2px solid var(--soft);font:19px/1 'Lilita One',sans-serif;color:var(--ink)}
 button.sw{width:58px;height:32px;padding:0;margin:0;border-radius:99px;background:#d4cbf3;box-shadow:none;position:relative;flex:none}
 button.sw::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.15);transition:left .15s}
@@ -199,7 +200,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 
 <div class="ov" id="menu">
   <div class="card">
-    <div id="top"><button class="pill" id="bProf" aria-label="Profile and ranks">Rookie ›</button><div id="topR"><span class="chip"><i class="coin"></i><span id="mTok">0</span></span><button class="pill" id="bSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#1b1340" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.9a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div></div>
+    <div id="top"><button class="pill" id="bProf" aria-label="Profile and ranks">Rookie ›</button><div id="topR"><span class="chip"><i class="coin"></i><span id="mTok">0</span></span><button class="pill" id="bMe" aria-label="Account"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="#1b1340"/><path d="M3.8 20.5c.9-4.2 4.2-6.6 8.2-6.6s7.3 2.4 8.2 6.6" fill="#1b1340"/></svg></button><button class="pill" id="bSet" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#1b1340" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.9a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div></div>
     <h1><span>F</span><span style="animation-delay:.1s">L</span><span style="animation-delay:.2s">I</span><span style="animation-delay:.3s">N</span><span style="animation-delay:.4s">G</span><b>UP!</b></h1>
     <canvas id="hero" width="240" height="240"></canvas>
     <button id="bPlay" hidden>Play<small>Pull back &amp; let go to fling</small></button>
@@ -280,7 +281,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
   <div class="card sc">
     <div class="ch c"><h2>Settings</h2><button class="xb" id="setBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="cb">
-    <div id="acct"><div class="small" style="font-weight:800">ACCOUNT</div><b id="acName">No name yet</b><div class="small" id="acSt">Progress saved on this device</div><button class="b2 slim" id="bAcc">Save your progress</button></div>
+    <div id="acct" hidden><div class="small" style="font-weight:800">ACCOUNT</div><b id="acName">No name yet</b><div class="small" id="acSt">Progress saved on this device</div><button class="b2 slim" id="bAcc">Save your progress</button></div>
     <div class="tg"><span>Music</span><button class="sw" id="swMus" role="switch" aria-label="Music"></button></div>
     <div class="tg"><span>Sound effects</span><button class="sw" id="swSfx" role="switch" aria-label="Sound effects"></button></div>
     <div class="tg" id="rowVib"><span>Vibration</span><button class="sw" id="swVib" role="switch" aria-label="Vibration"></button></div>
@@ -298,7 +299,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     </ul></details>
     <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
-    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Play without an account, or tap Save your progress above to keep it safe. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
+    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Play without an account, or tap the 👤 button on the home screen to save your progress. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
     </div>
   </div>
 </div>
@@ -693,7 +694,7 @@ function trailCol(tr){if(tr==='rainbow')return'hsl('+((performance.now()/4)%360)
 function update(dt){
   const p=st.p;st.t+=dt;
   if(!st.dead){st.recT+=dt;while(st.recT>=.1){st.recT-=.1;if(st.rec.length<18000)st.rec.push(Math.round(p.x),Math.round(p.y))}}
-  {const bh=st.bestH0;if(bh>0&&!st.passed&&!st.dead&&st.maxH>bh){st.passed=1;toast('👻 You passed your ghost! New best!');buzz([15,30,15]);[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.07),i*80))}}
+  {const bh=st.bestH0;if(bh>0&&!st.passed&&!st.dead&&st.maxH>bh)st.passed=1;}
   for(const pl of st.plats){
     if(pl.type==='m'){pl.x+=pl.vx*dt;if(pl.x<8||pl.x+pl.w>WW-8){pl.vx*=-1;pl.x=Math.max(8,Math.min(WW-8-pl.w,pl.x))}}
     if(pl.cr>=0){pl.cr+=dt;if(pl.cr>CRUMBLE){pl.fall+=dt;pl.y+=2700*pl.fall*dt;if(p.on===pl){p.on=null;p.vy=0;st.aim=null}}}
@@ -1053,7 +1054,7 @@ function endRun(){
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.7.1';
+const VERSION='1.7.2';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
@@ -1140,7 +1141,7 @@ function menuFill(){setMusic('menu');applyVol();
   const r=rankNow();$('bProf').textContent=RANKS[r][1]+' ›';$('mTok').textContent=fmt(save.tokens);
   if(!(save.lastDay===today()||save.lastDay===yesterday()))save.streak=0;
   W=WORLDS[0];const tw=worldFor(new Date()),tm2=new Date();tm2.setDate(tm2.getDate()+1);const nw=worldFor(tm2);
-  $('bPlay').hidden=true;renderMis();chBanner();
+  $('bPlay').hidden=true;renderMis();chBanner();renderAcct();
   const d=save.daily[today()];
   const left=3-(d?d.tries:0);$('bDaily').disabled=left<=0;
   const hc=tw.evKey&&CHARS.find(c=>c.hol===tw.id);
@@ -1333,9 +1334,9 @@ function renderAcct(){try{const u=O.user,hint=O.ready?null:acHint(),linked=O.rea
   if(O.ready)acHintSet(u);
   $('acName').textContent=save.name||'No name yet';
   $('acSt').textContent=linked?'Signed in · progress saved to your account':O.ready?'Saved on this device only. Link an account to keep it safe.':'Progress saved on this device';
-  $('bAcc').textContent=linked?'Account':'Save your progress';$('acOut').hidden=linked;$('acInBox').hidden=!linked;
+  $('bAcc').textContent=linked?'Account':'Save your progress';$('bMe').classList.toggle('dot',!linked);$('bMe').setAttribute('aria-label',linked?'Account':'Sign in to save your progress');$('acOut').hidden=linked;$('acInBox').hidden=!linked;
   $('acWho').textContent=linked?'Signed in as '+who+'. Your progress saves automatically.':'';$('ageRow').hidden=!!save.age13}catch(e){}}
-function openAcc(from){O.accFrom=from||'set';for(const id of['set','lb'])$(id).hidden=true;$('acc').hidden=false;$('acc').querySelector('.cb').scrollTop=0;
+function openAcc(from){O.accFrom=from||'set';for(const id of['set','lb','menu'])$(id).hidden=true;$('acc').hidden=false;$('acc').querySelector('.cb').scrollTop=0;
   $('nmIn').value=save.name||'';$('acMsg').textContent='';$('nmAge').checked=false;renderAcct();fbInit().catch(()=>{$('acMsg').textContent='Can\'t connect right now. Check your internet.'})}
 function accMsg(t){$('acMsg').textContent=t;if(t)toast(t)}
 function ageOk(){if(save.age13)return true;if($('nmAge').checked){save.age13=1;store();renderAcct();return true}
@@ -1357,7 +1358,8 @@ async function switchTo(fn,via){const{FS,db,auth}=O.m,keep=save.name,wasAnon=O.u
   if(!save.name&&keep)try{await setName(keep)}catch(e){}
   await cloudPush(true);renderAcct();track('sign_in',{via});toast('Signed in! Your progress is combined.');buzz([20,40,20])}
 $('bAcc').onclick=()=>openAcc('set');
-$('accBack').onclick=()=>{$('acc').hidden=true;if(O.accFrom==='lb')openLb();else openSet(setFrom)};
+$('accBack').onclick=()=>{$('acc').hidden=true;if(O.accFrom==='lb')openLb();else if(O.accFrom==='menu')showMenu();else openSet(setFrom)};
+$('bMe').onclick=()=>openAcc('menu');if(!ONLINE)$('bMe').hidden=true;
 $('lbBack').onclick=showMenu;$('bLb').onclick=openLb;$('oLb').onclick=openLb;
 $('nmSave').onclick=async()=>{const n=$('nmIn').value.trim();const err=nameErr(n);if(err){accMsg(err);return}if(!ageOk())return;
   busy('nmSave',1,'Saving...');try{await setName(n);accMsg('');toast('Name saved: '+n);renderAcct();if(O.accFrom==='lb'){$('acc').hidden=true;openLb()}}

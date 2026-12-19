@@ -79,6 +79,7 @@ button.b2:active{box-shadow:0 1px 0 #2a3fb8}
 button.b4{background:var(--yel);color:var(--ink);box-shadow:0 5px 0 #d19a00}
 button.b4:active{box-shadow:0 1px 0 #d19a00}
 html.app .ov{padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+html.app,html.app body,html.app #c{height:100vh;min-height:100%}
 .card.sc{display:flex;flex-direction:column;max-height:100%}
 .ch{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding-bottom:8px}
 .ch>:first-child{flex:1;min-width:0}
@@ -183,8 +184,8 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
 .it .mini i{display:block;height:100%;background:var(--pink)}
 .it.lock canvas{filter:brightness(.15) saturate(0);opacity:.55}
 .it.ask{background:var(--yel);box-shadow:0 4px 0 #d19a00}
-#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%) translateY(140px);background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;z-index:9;transition:transform .3s cubic-bezier(.2,1.5,.4,1);max-width:90vw;text-align:center}
-#toast.on{transform:translateX(-50%) translateY(0)}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%) translateY(140px);background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:14px;z-index:9;transition:transform .3s cubic-bezier(.2,1.5,.4,1),opacity .2s,visibility 0s .3s;opacity:0;visibility:hidden;max-width:90vw;text-align:center}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible;transition:transform .3s cubic-bezier(.2,1.5,.4,1),opacity .2s,visibility 0s}
 #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18%);text-align:center;color:#fff;font:24px 'Lilita One',sans-serif;text-shadow:0 3px 0 #1b1340;pointer-events:none;animation:bob 1.2s infinite}
 @media(max-width:360px){h1{font-size:54px}.it canvas{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -361,7 +362,8 @@ const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
 const WW=420;let S=1,VH=800,DPR=1,OX=0,EX=0;
 let DPRMAX=2.5,fpsN=0,fpsT=0;/* auto quality: lower sharpness on slow phones to stay smooth */
-function resize(){DPR=Math.min(devicePixelRatio||1,DPRMAX);cv.width=Math.round(innerWidth*DPR);cv.height=Math.round(innerHeight*DPR);S=Math.min(innerWidth/WW,innerHeight/640);OX=(innerWidth-WW*S)/2;EX=OX/S;VH=innerHeight/S}
+let SW=innerWidth,SH=innerHeight;
+function resize(){const b=cv.getBoundingClientRect();SW=Math.round(b.width)||innerWidth;SH=Math.round(Math.max(b.height,innerHeight))||innerHeight;DPR=Math.min(devicePixelRatio||1,DPRMAX);cv.width=Math.round(SW*DPR);cv.height=Math.round(SH*DPR);S=Math.min(SW/WW,SH/640);OX=(SW-WW*S)/2;EX=OX/S;VH=SH/S}
 addEventListener('resize',resize);resize();
 
 /* ---------- save ---------- */
@@ -377,6 +379,8 @@ if(!save.ev||typeof save.ev!=='object')save.ev={};
 if(!save.mast||typeof save.mast!=='object')save.mast={};if(!save.style||typeof save.style!=='object')save.style={};if(typeof save.zone!=='number')save.zone=0;
 if(typeof save.rankPaid!=='number')save.rankPaid=0;delete save.rivals;delete save.skin;if(typeof save.tokens!=='number')save.tokens=0;
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('app');
+/* phones report their size late or wrong after launch, rotation or coming back to the app: re-measure */
+resize();for(const t of[100,500,1500])setTimeout(resize,t);addEventListener('orientationchange',()=>setTimeout(resize,300));addEventListener('pageshow',()=>setTimeout(resize,50));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(resize,50)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 const store=()=>{save.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
 /* ---------- dates ---------- */
@@ -879,7 +883,7 @@ function draw(){
   const camH=st?-st.cam/20:0;
   const [top,bot,night]=bgAt(Math.max(0,camH));
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  const g=ctx.createLinearGradient(0,0,0,innerHeight);g.addColorStop(0,top);g.addColorStop(1,bot);ctx.fillStyle=g;ctx.fillRect(0,0,innerWidth,innerHeight);
+  const g=ctx.createLinearGradient(0,0,0,SH);g.addColorStop(0,top);g.addColorStop(1,bot);ctx.fillStyle=g;ctx.fillRect(0,0,SW,SH);
   let sx=0,sy=0;if(shake>0){sx=(Math.random()-.5)*shake;sy=(Math.random()-.5)*shake}
   ctx.setTransform(DPR*S,0,0,DPR*S,(OX+sx)*DPR,sy*DPR);
   const cam=st?st.cam:-VH*.6,tm=performance.now()/1000;
@@ -928,7 +932,7 @@ function draw(){
   if(EX>4){ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(-4,cam,4,VH);ctx.fillRect(WW,cam,4,VH)}
   for(let i=0;i<4;i++){const ex=60+i*100+Math.sin(tm+i)*20,ey=vy+25+Math.sin(tm*1.3+i)*6;ctx.fillStyle=GL[2];ctx.globalAlpha=.7+.3*Math.sin(tm*4+i);ctx.beginPath();ctx.ellipse(ex,ey,5,3,0,0,7);ctx.ellipse(ex+14,ey,5,3,0,0,7);ctx.fill()}ctx.globalAlpha=1;
   ctx.restore();
-  const dist=st.voidY-st.p.y;if(dist<220&&!st.dead){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba(255,40,120,'+(.25*(1-dist/220))+')';ctx.fillRect(0,0,innerWidth,innerHeight)}
+  const dist=st.voidY-st.p.y;if(dist<220&&!st.dead){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba(255,40,120,'+(.25*(1-dist/220))+')';ctx.fillRect(0,0,SW,SH)}
 }
 function star(x,y,r,rot){if(W.item){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(rot)*.25);item(W.item,r,rot);ctx.restore();return}
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(rot)*.3);ctx.fillStyle='#ffd23f';ctx.strokeStyle='#e09a00';ctx.lineWidth=2;ctx.beginPath();
@@ -1054,7 +1058,7 @@ function endRun(){
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.7.2';
+const VERSION='1.7.3';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));

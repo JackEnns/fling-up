@@ -8,7 +8,7 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - One-thumb sky climber: pull back and release to fling the blob onto one-way platforms while a gloom rises from below.
 - Modes:
   - **Daily Climb**: seeded tower, same for everyone, 3 tries a day, counted at run start. A themed world rotates each day, Gold Rush every Sunday.
-  - **Endless**: classic world.
+  - **Endless**: classic world. During a holiday event (v1.8.1) `endlessWorld()` gives it the holiday look only (bg, platforms, canes, items, ambient, glow; music already follows the date). It keeps zones and zone popups, but skips the ZFX plat/amb overrides (`W.hol`). There is no event progress and no token multiplier, which stay Daily-only to protect the economy. The menu subtitle shows e.g. 'christmas sky · 1x'.
 - Holiday events override the Daily world automatically, with 3x tokens and a limited character unlocked after 3 event days. Holidays: Christmas, New Year, Valentine's, St Patrick's, Easter, Halloween, and Canadian and US Thanksgiving.
 - Economy:
   - Tokens are earned from height, milestones, the daily bonus and rank rewards.

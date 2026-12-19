@@ -625,11 +625,16 @@ let parts=[],floats=[],clouds=[],bgStars=[],shake=0,slow=1;
 for(let i=0;i<14;i++)clouds.push({x:Math.random()*WW,y:Math.random()*2000,s:.4+Math.random()*.8,p:.2+Math.random()*.4});
 for(let i=0;i<90;i++)bgStars.push({x:Math.random()*WW,y:Math.random()*1600,r:Math.random()*1.6+.4,t:Math.random()*6});
 
+/* Endless: holiday look during events (visuals only: no event progress, tokens stay 1x) */
+function endlessWorld(){const b=Object.assign({},WORLDS[0],{zone:1,bg:WORLDS[0].bg.concat([[1500,'#2a0b4a','#7a1f8a'],[1900,'#14052e','#4a1060']])});
+  const ev=eventFor(new Date());if(!ev)return b;const h=ev.h,last=h.bg[h.bg.length-1];
+  const o=Object.assign(b,{hol:h.id,hn:h.hn,bg:h.bg.concat([[Math.max(1500,last[0]+400),last[1],last[2]]]),night:h.night||0,plat:h.plat,gl:h.gl});
+  ['cane','item','amb','ac','acs'].forEach(k=>{if(h[k]!==undefined)o[k]=h[k]});return o}
 function newRun(m){
   let day=today();
   if(m==='daily'){const d=save.daily[day]||{tries:0,best:0,h:0};if(d.tries>=3){showMenu();return}d.tries++;save.daily[day]=d;store()}
   runMode=m;mode='play';setMusic('play');rand=m==='daily'?rngFrom('fling-'+day):rngFrom('e'+Math.random());
-  W=m==='daily'?worldFor(new Date()):Object.assign({},WORLDS[0],{zone:1,bg:WORLDS[0].bg.concat([[1500,'#2a0b4a','#7a1f8a'],[1900,'#14052e','#4a1060']])});G=W.g||2000;
+  W=m==='daily'?worldFor(new Date()):endlessWorld();G=W.g||2000;
   st={p:{x:WW/2,y:0,vx:0,vy:0,on:null,sq:1,look:-Math.PI/2,blink:2},plats:[],stars:[],cam:-VH*0.62,
       voidY:VH*0.55,t:0,maxH:0,bonus:0,starN:0,flight:0,perfect:0,lastPlat:null,dead:false,aim:null,fired:0,trailT:0,miles:{},day,dayN:dayNum(),mets:[],metT:3,mr:rngFrom('met'+day),ambT:0,wind:0,zone:0,pc:0,misTok:0,misDone:[],t0:Date.now()};
   AN.runs++;track('run_start',{mode:m,world:W.id,try:m==='daily'?save.daily[day].tries:0,char:save.char});
@@ -640,7 +645,7 @@ function newRun(m){
   gen();
   parts=[];floats=[];slow=1;
   $('hud').hidden=false;$('hint').hidden=false;
-  $('mode').textContent=m==='daily'?'Daily · '+W.n:'Endless';$('wind').textContent='';
+  $('mode').textContent=m==='daily'?'Daily · '+W.n:'Endless'+(W.hol?' · '+W.hn:'');$('wind').textContent='';
   if(m==='daily'){floatT(WW/2,-170,W.n,'#ffffff',38);floatT(WW/2,-135,W.tw,'#ffd23f',20)}
   lastShown=-1;updHud();
 }
@@ -746,7 +751,7 @@ function update(dt){
   if(!st.dead&&(p.y-R>st.voidY||p.y-R>st.cam+VH+60))die();
   gen();
 }
-function enterZone(z,p){Object.assign(W,ZFX[z]);const first=z>(save.zone||0);if(first){save.zone=z;store();track('progress',{kind:'zone',value:z,name:ZONES[z][1]})}
+function enterZone(z,p){if(!W.hol)Object.assign(W,ZFX[z]);const first=z>(save.zone||0);if(first){save.zone=z;store();track('progress',{kind:'zone',value:z,name:ZONES[z][1]})}
   floatT(WW/2,p.y-190,first?'NEW ZONE!':'ZONE',first?'#ffd23f':'#ffffff',first?24:18);floatT(WW/2,p.y-160,ZONES[z][1].toUpperCase(),'#ffffff',36);
   [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.09),i*80));buzz([15,30,15]);$('mode').textContent='Endless · '+ZONES[z][1];misAdd('zone',z)}
 function superJump(p,pl){
@@ -903,7 +908,7 @@ function draw(){
   for(const m of MILES){const y=-m[0]*20;if(y<cam-20||y>cam+VH+20||st.miles[m[0]])continue;ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(0,y,WW,2);ctx.fillText(m[0]+' m · +'+m[1]*tokMult()+' tokens',10,y-6)}
   for(const pl of st.plats){
     let x=pl.x;const y=pl.y;if(pl.cr>=0&&pl.cr<CRUMBLE)x+=Math.sin(pl.cr*70)*(1+pl.cr*2.5);
-    const zp=W.zone?ZFX[zoneAt(-pl.y/20)].plat:null;
+    const zp=W.zone&&!W.hol?ZFX[zoneAt(-pl.y/20)].plat:null;
     const col={n:zp==='rainbow'?['hsl('+((pl.id*47)%360)+',90%,88%)','hsl('+((pl.id*47)%360)+',80%,58%)']:zp||W.plat||['#ffffff','#c9c0ef'],g:['#e9fff0','#7cff9a'],m:['#4fd8ff','#2a8fb8'],c:['#ffb36b','#c46a1f'],s:['#7ce35a','#3d9c22']}[pl.type];
     ctx.globalAlpha=pl.fall>0?Math.max(0,1-pl.fall*2):pl.type==='g'?(p_on(pl)?.95:!ghostOn(pl)?.18:ghostSoon(pl)?.45+.4*Math.sin(tm*30):.95):1;
     if(W.neon&&pl.fall===0){const nc=['#4fd8ff','#ff4f9a','#ffd23f','#7cff9a'][pl.id%4];ctx.shadowColor=nc;ctx.shadowBlur=14;ctx.strokeStyle=nc;ctx.lineWidth=3;rr(x,y,pl.w,16,9);ctx.stroke();ctx.shadowBlur=0}
@@ -1027,7 +1032,7 @@ function endRun(){
   store();
   $('hud').hidden=true;$('hint').hidden=true;setMusic('menu');applyVol();
   if(isNew&&save.best>0)for(let i=0;i<70;i++)parts.push({x:Math.random()*WW,y:st.cam-20-Math.random()*200,vx:(Math.random()-.5)*140,vy:60+Math.random()*120,g:120,l:2+Math.random()*1.5,r:3+Math.random()*3,c:['#ff4f9a','#ffd23f','#4fd8ff','#7ce35a','#9b5cff'][i%5]});
-  $('oMode').textContent=isDaily?'Daily #'+st.dayN+' · '+W.n:'Endless';
+  $('oMode').textContent=isDaily?'Daily #'+st.dayN+' · '+W.n:'Endless'+(W.hol?' · '+W.hn:'');
   $('oDet').textContent=h+' m high · '+st.starN+(st.starN===1?' star':' stars');
   const newRank=rankNow();
   $('oNew').innerHTML=newRank>oldRank?'<span class="badge">RANK UP: '+RANKS[newRank][1]+'! +'+rankBonus+' tokens</span>':isNew&&save.best>0?'<span class="badge">NEW BEST!</span>':'';
@@ -1061,7 +1066,7 @@ function endRun(){
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.8';
+const VERSION='1.8.1';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
@@ -1144,7 +1149,7 @@ function showMenu(){
   for(const id of['hud','hint','over','shop','prof','pause','set','bug','lb','acc'])$(id).hidden=true;$('menu').hidden=false;
   try{menuFill()}catch(e){logErr(e)}
 }
-function menuFill(){setMusic('menu');applyVol();
+function menuFill(){setMusic('menu');applyVol();{const ev=eventFor(new Date());$('bEndless').querySelector('small').textContent=ev?ev.h.hn.toLowerCase()+' sky · 1x':'classic sky · 1x'}
   const r=rankNow();$('bProf').textContent=RANKS[r][1]+' ›';$('mTok').textContent=fmt(save.tokens);
   if(!(save.lastDay===today()||save.lastDay===yesterday()))save.streak=0;
   W=WORLDS[0];const tw=worldFor(new Date()),tm2=new Date();tm2.setDate(tm2.getDate()+1);const nw=worldFor(tm2);

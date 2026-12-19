@@ -104,6 +104,7 @@ button.lnk{background:none;box-shadow:none;color:#3d5afe;font:800 14px Nunito,sa
 #lbList .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lbList .pt{font:18px 'Lilita One',sans-serif}
 #lbList li.gap{display:block;background:none;text-align:center;padding:0;color:var(--mute)}
+#lbTabs{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin:2px 0 8px}#lbTabs button{margin:0;padding:9px 6px;font-size:17px;background:none;color:var(--mute);box-shadow:none;border-radius:11px}#lbTabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 0 #d4cbf3}
 #lbJoin{background:#fff3c4;border-radius:16px;padding:12px;margin-top:10px}
 #lbJoin p{margin:0 0 4px;font-weight:800}
 button.b3{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 #d4cbf3}
@@ -320,6 +321,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
   <div class="card sc">
     <div class="ch c"><h2>Leaderboard</h2><button class="xb" id="lbBack" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="cb">
+    <div id="lbTabs"><button id="lbTD" class="on">Today</button><button id="lbAT">All time</button></div>
     <div class="small" id="lbSub">Today's Daily Climb</div>
     <div id="lbJoin" hidden></div>
     <ol id="lbList"></ol>
@@ -1053,12 +1055,13 @@ function endRun(){
   if(isDaily&&save.daily[st.day]&&save.daily[st.day].best===s&&st.rec.length>20)try{localStorage.setItem('fling.gh',JSON.stringify({day:st.day,s,ch:save.char,r:st.rec}))}catch(e){}
   try{chEnd(s,isDaily)}catch(e){logErr(e)}
   track('run_end',{mode:runMode,world:W.id,metres:h,score:s,secs:Math.round((Date.now()-st.t0)/1000),stars:st.starN,perfects:st.pc,zone:st.zone||0,new_best:isNew,tokens:gain,how:st.quit?'quit':'fell',char:cid,first_run:save.runs===1});
+  if(ONLINE&&save.name)bestSubmit();
   $('oLb').hidden=!(isDaily&&ONLINE);if(isDaily&&ONLINE)lbAfterRun(st.day);else cloudPush();
   if(newRank>oldRank)track('progress',{kind:'rank',value:newRank,name:RANKS[newRank][1]});
   if(cl1>cl0)track('progress',{kind:'mastery',value:cl1,char:cid});
   anFlush();
 }
-const VERSION='1.7.3';
+const VERSION='1.8';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
@@ -1304,10 +1307,15 @@ async function setName(n){const err=nameErr(n);if(err)throw new Error(err);await
     if(r.exists()&&r.data().uid!==uid)throw new Error('That name is taken. Try another one');
     if(!r.exists())tx.set(ref,{uid});if(old&&old!==lo)tx.delete(FS.doc(db,'names',old))});
   save.name=n;store();await cloudPush(true);track('name_set');
-  const d=LBDAY();if(save.lbSent&&save.lbSent[d]){save.lbSent[d]=0;await lbSubmit(d)}}
+  const d=LBDAY();if(save.lbSent&&save.lbSent[d]){save.lbSent[d]=0;await lbSubmit(d)}save.bestSent=0;await bestSubmit()}
 async function lbSubmit(day){day=day||LBDAY();try{if(!save.name)return;const d=save.daily[day];if(!d||!d.best)return;save.lbSent=save.lbSent||{};
   const sc=Math.round(d.best),h=Math.max(0,Math.round(d.h||0));if((save.lbSent[day]||0)>=sc)return;await fbInit();const{FS,db}=O.m;
   await FS.setDoc(FS.doc(db,'daily',day,'s',O.user.uid),{n:save.name,s:sc,h,t:FS.serverTimestamp()});save.lbSent[day]=sc;store();O.lbT=0;track('lb_submit',{score:sc})}catch(e){logErr(e)}}
+/* all-time board: best/{uid} holds each named player's best score ever (any mode) */
+async function bestSubmit(){try{if(!ONLINE||!save.name||!save.best)return;const sc=Math.round(save.best),h=Math.max(0,Math.round(save.bestH||0));
+  if(sc>h*25+300||h>20000||(save.bestSent||0)>=sc)return;await fbInit();const{FS,db}=O.m;
+  await FS.setDoc(FS.doc(db,'best',O.user.uid),{n:save.name,s:sc,h,t:FS.serverTimestamp()});save.bestSent=sc;store()}catch(e){if(!/permission/i.test(String(e&&(e.code||e.message))))logErr(e)}}
+async function bestRank(sc){const{FS,db}=O.m;const c=await FS.getCount(FS.query(FS.collection(db,'best'),FS.where('s','>',sc)));return c.data().count+1}
 async function lbRank(day,sc){const{FS,db}=O.m;const c=await FS.getCount(FS.query(FS.collection(db,'daily',day,'s'),FS.where('s','>',sc)));return c.data().count+1}
 async function lbAfterRun(day){const b=$('oLb');b.textContent=save.name?'🏆 Leaderboard':'🏆 Join today\'s leaderboard';
   if(!save.name||day!==LBDAY())return;try{await lbSubmit(day);const d=save.daily[day];if(!d||!d.best||$('over').hidden)return;
@@ -1316,7 +1324,10 @@ function lbRow(rank,name,sc,me){const li=document.createElement('li');if(me)li.c
   const a=document.createElement('span');a.className='rk';a.textContent=rank<=3?['🥇','🥈','🥉'][rank-1]:'#'+rank;
   const b=document.createElement('span');b.className='nm';b.textContent=name+(me?' (you)':'');
   const c=document.createElement('span');c.className='pt';c.textContent=fmt(sc);li.append(a,b,c);return li}
-async function openLb(){for(const id of['menu','over'])$(id).hidden=true;$('lb').hidden=false;$('lb').querySelector('.cb').scrollTop=0;
+let lbTab='day';
+async function openLb(tab){if(typeof tab==='string')lbTab=tab;for(const id of['menu','over'])$(id).hidden=true;$('lb').hidden=false;$('lb').querySelector('.cb').scrollTop=0;
+  $('lbTD').className=lbTab==='day'?'on':'';$('lbAT').className=lbTab==='all'?'on':'';
+  if(lbTab==='all')return openBest();
   const day=LBDAY(),w=worldFor(new Date());$('lbSub').textContent='Daily #'+dayNum()+' · '+w.n+' · same tower for everyone';
   const L=$('lbList'),J=$('lbJoin'),M=$('lbMsg');M.textContent='Loading...';track('lb_open');
   const my=save.daily[day],myS=my&&my.best?Math.round(my.best):0;
@@ -1326,11 +1337,23 @@ async function openLb(){for(const id of['menu','over'])$(id).hidden=true;$('lb')
     bt.disabled=!!(my&&my.tries>=3);bt.onclick=()=>{unlockAudio();$('lb').hidden=true;newRun('daily');beep(523,.1,'triangle')};J.append(bt)}
   try{await fbInit();if(myS)await lbSubmit(day);const{FS,db}=O.m;
     const snap=await FS.getDocs(FS.query(FS.collection(db,'daily',day,'s'),FS.orderBy('s','desc'),FS.limit(50)));
-    if($('lb').hidden)return;L.innerHTML='';let mine=false;
+    if($('lb').hidden||lbTab!=='day')return;L.innerHTML='';let mine=false;
     snap.docs.forEach((x,i)=>{const d=x.data(),me=x.id===O.user.uid;if(me)mine=true;L.append(lbRow(i+1,d.n,d.s,me))});
     if(!mine&&save.name&&myS){const r=await lbRank(day,myS);const g=document.createElement('li');g.className='gap';g.textContent='• • •';L.append(g,lbRow(r,save.name,myS,true))}
     M.textContent=snap.empty?'No scores yet today. Be the first!':'Resets at midnight. Your best Daily score counts.'}
   catch(e){L.innerHTML='';M.textContent='Couldn\'t load the leaderboard. Check your internet and try again.'}}
+async function openBest(){const L=$('lbList'),J=$('lbJoin'),M=$('lbMsg');
+  $('lbSub').textContent='Best scores ever · Daily or Endless';L.innerHTML='';M.textContent='Loading...';track('lb_open',{tab:'all'});
+  const myS=save.best?Math.round(save.best):0;J.hidden=!!(save.name&&myS);J.innerHTML='';
+  if(!save.name){J.innerHTML='<p>Pick a name to get on the board</p>';const bt=document.createElement('button');bt.textContent='Pick a name';bt.onclick=()=>openAcc('lb');J.append(bt)}
+  else if(!myS){J.innerHTML='<p>Play a run to get on the board</p>';const bt=document.createElement('button');bt.textContent='Play Endless';bt.onclick=()=>{unlockAudio();$('lb').hidden=true;newRun('endless');beep(523,.1,'triangle')};J.append(bt)}
+  try{await fbInit();if(myS)await bestSubmit();const{FS,db}=O.m;
+    const snap=await FS.getDocs(FS.query(FS.collection(db,'best'),FS.orderBy('s','desc'),FS.limit(50)));
+    if($('lb').hidden||lbTab!=='all')return;L.innerHTML='';let mine=false;
+    snap.docs.forEach((x,i)=>{const d=x.data(),me=x.id===O.user.uid;if(me)mine=true;L.append(lbRow(i+1,d.n,d.s,me))});
+    if(!mine&&save.name&&myS&&(save.bestSent||0)>=myS){const r=await bestRank(myS);const g=document.createElement('li');g.className='gap';g.textContent='• • •';L.append(g,lbRow(r,save.name,myS,true))}
+    M.textContent=snap.empty?'No scores yet. Be the first!':'Your best score ever counts. It never resets.'}
+  catch(e){if(lbTab!=='all')return;L.innerHTML='';M.textContent=/permission/i.test(String(e&&(e.code||e.message)))?'All-time scores are coming soon!':'Couldn\'t load the leaderboard. Check your internet and try again.'}}
 /* remember on this device that it's signed in, so the account shows right away while Firebase loads */
 function acHint(){try{return JSON.parse(localStorage.getItem('fling.acct')||'null')}catch(e){return null}}
 function acHintSet(u){try{if(u&&!u.isAnonymous)localStorage.setItem('fling.acct',JSON.stringify({who:u.email||'your Google account'}));else localStorage.removeItem('fling.acct')}catch(e){}}
@@ -1364,7 +1387,7 @@ async function switchTo(fn,via){const{FS,db,auth}=O.m,keep=save.name,wasAnon=O.u
 $('bAcc').onclick=()=>openAcc('set');
 $('accBack').onclick=()=>{$('acc').hidden=true;if(O.accFrom==='lb')openLb();else if(O.accFrom==='menu')showMenu();else openSet(setFrom)};
 $('bMe').onclick=()=>openAcc('menu');if(!ONLINE)$('bMe').hidden=true;
-$('lbBack').onclick=showMenu;$('bLb').onclick=openLb;$('oLb').onclick=openLb;
+$('lbBack').onclick=showMenu;$('bLb').onclick=()=>openLb('day');$('oLb').onclick=()=>openLb('day');$('lbTD').onclick=()=>openLb('day');$('lbAT').onclick=()=>openLb('all');
 $('nmSave').onclick=async()=>{const n=$('nmIn').value.trim();const err=nameErr(n);if(err){accMsg(err);return}if(!ageOk())return;
   busy('nmSave',1,'Saving...');try{await setName(n);accMsg('');toast('Name saved: '+n);renderAcct();if(O.accFrom==='lb'){$('acc').hidden=true;openLb()}}
   catch(e){logErr(e);accMsg(e&&e.message&&!/permission|offline|network|fetch/i.test(e.message)?e.message:'Couldn\'t save the name. Check your internet.')}busy('nmSave',0)};

@@ -36,5 +36,18 @@ service cloud.firestore {
         && request.resource.data.t == request.time
         && (resource == null || request.resource.data.s >= resource.data.s);
     }
+    match /best/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 's', 'h', 't'])
+        && request.resource.data.n is string
+        && get(/databases/$(database)/documents/names/$(request.resource.data.n.lower())).data.uid == request.auth.uid
+        && request.resource.data.s is int && request.resource.data.h is int
+        && request.resource.data.h >= 0 && request.resource.data.h <= 20000
+        && request.resource.data.s >= request.resource.data.h
+        && request.resource.data.s <= request.resource.data.h * 25 + 300
+        && request.resource.data.t == request.time
+        && (resource == null || request.resource.data.s >= resource.data.s);
+    }
   }
 }

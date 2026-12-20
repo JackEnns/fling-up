@@ -80,6 +80,7 @@ button.b4{background:var(--yel);color:var(--ink);box-shadow:0 5px 0 #d19a00}
 button.b4:active{box-shadow:0 1px 0 #d19a00}
 html.app .ov{padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
 html.app,html.app body,html.app #c{height:100vh;min-height:100%}
+html.portal .np,html.portal #acOut,html.portal #acInBox{display:none!important}html.portal #bMe.dot::after{display:none}
 .card.sc{display:flex;flex-direction:column;max-height:100%}
 .ch{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding-bottom:8px}
 .ch>:first-child{flex:1;min-width:0}
@@ -297,11 +298,11 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
       <li>Keep climbing: the gloom below gets faster the higher you go.</li>
       <li>Daily Climb: same tower for everyone, 3 tries, a new world every day.</li>
       <li>Race your ghost: a see-through copy of you shows your best. In the Daily Climb it replays your best try today.</li>
-      <li>After a run, tap Challenge to send your score card to a friend. When they open it, the game dares them to beat you.</li>
+      <li class="np">After a run, tap Challenge to send your score card to a friend. When they open it, the game dares them to beat you.</li>
     </ul></details>
     <button class="b2" id="sBug">Report a problem</button>
     <button class="b3" id="sReset">Reset progress</button>
-    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br>Play without an account, or tap the 👤 button on the home screen to save your progress. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></p>
+    <p class="small" style="margin-top:12px">FLING UP! v<span id="ver"></span><br><span class="np">Play without an account, or tap the 👤 button on the home screen to save your progress. The game sends anonymous play stats (never names or personal info) so we can make it better. <a href="privacy.html" target="_blank" style="color:inherit">Privacy</a></span></p>
     </div>
   </div>
 </div>
@@ -338,7 +339,7 @@ h3{font:20px/1.1 'Lilita One',sans-serif;margin:18px 0 8px;text-align:left}
     <p class="small" style="text-align:left;margin:-4px 0 0">Shown on the leaderboard. 3 to 16 letters or numbers.</p>
     <input id="nmIn" maxlength="16" placeholder="Your name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <button id="nmSave">Save name</button>
-    <h3>Save your progress</h3>
+    <h3 class="np">Save your progress</h3>
     <div id="acOut">
       <p class="small" style="text-align:left;margin:-4px 0 0">Link an account so your progress is never lost and works on any phone or computer.</p>
       <button class="gbtn" id="acG">Continue with Google</button>
@@ -543,7 +544,7 @@ const buzz=ms=>{if(!save.set.vib)return;try{navigator.vibrate&&navigator.vibrate
 function unlockAudio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();bus()}catch(e){}}try{ac&&ac.state==='suspended'&&ac.resume()}catch(e){}}
 function bus(){const comp=ac.createDynamicsCompressor();sfxG=ac.createGain();musG=ac.createGain();sfxG.connect(comp);musG.connect(comp);comp.connect(ac.destination);musG.gain.value=0;
   noiseBuf=ac.createBuffer(1,ac.sampleRate*.6|0,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;applyVol();MUS.t=ac.currentTime+.1}
-function applyVol(){if(!ac||!sfxG)return;const t=ac.currentTime;sfxG.gain.setTargetAtTime(save.set.sfx?1:0,t,.02);musG.gain.setTargetAtTime(save.set.mus&&!paused?.6:0,t,.15)}
+function applyVol(){if(!ac||!sfxG)return;const t=ac.currentTime;sfxG.gain.setTargetAtTime(save.set.sfx&&!adOn?1:0,t,.02);musG.gain.setTargetAtTime(save.set.mus&&!paused&&!adOn?.6:0,t,.15)}
 function nz(dest,t,d,v,f,type='highpass',f2=0){try{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(b).connect(g).connect(dest);s.start(t);s.stop(t+d+.02)}catch(e){}}
 function vo(f,t,d,type,v,att=.008,slide=0,dest=musG){try{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
@@ -638,7 +639,7 @@ function newRun(m){
   W=m==='daily'?worldFor(new Date()):endlessWorld();G=W.g||2000;
   st={p:{x:WW/2,y:0,vx:0,vy:0,on:null,sq:1,look:-Math.PI/2,blink:2},plats:[],stars:[],cam:-VH*0.62,
       voidY:VH*0.55,t:0,maxH:0,bonus:0,starN:0,flight:0,perfect:0,lastPlat:null,dead:false,aim:null,fired:0,trailT:0,miles:{},day,dayN:dayNum(),mets:[],metT:3,mr:rngFrom('met'+day),ambT:0,wind:0,zone:0,pc:0,misTok:0,misDone:[],t0:Date.now()};
-  AN.runs++;track('run_start',{mode:m,world:W.id,try:m==='daily'?save.daily[day].tries:0,char:save.char});
+  PT.play();AN.runs++;track('run_start',{mode:m,world:W.id,try:m==='daily'?save.daily[day].tries:0,char:save.char});
   st.plats.push({x:WW/2-80,y:R,w:160,type:'n',vx:0,cr:-1,id:0,fall:0});
   st.p.on=st.plats[0];
   st.topY=R;st.pid=1;st.prevC=WW/2;st.rec=[];st.recT=0;st.passed=0;st.bestH0=(m==='daily'?(save.daily[day]||{}).h:save.bestH)||0;
@@ -1031,6 +1032,7 @@ function endRun(){
   if(save.bonusDay!==k){bonus=20+5*Math.min(6,save.streak);save.bonusDay=k}
   const before=save.tokens-st.misTok;save.tokens+=tk.total+bonus+rankBonus+mTok;
   store();
+  PT.stop();if(isNew&&save.best>0)PT.happy();
   $('hud').hidden=true;$('hint').hidden=true;setMusic('menu');applyVol();
   if(isNew&&save.best>0)for(let i=0;i<70;i++)parts.push({x:Math.random()*WW,y:st.cam-20-Math.random()*200,vx:(Math.random()-.5)*140,vy:60+Math.random()*120,g:120,l:2+Math.random()*1.5,r:3+Math.random()*3,c:['#ff4f9a','#ffd23f','#4fd8ff','#7ce35a','#9b5cff'][i%5]});
   $('oMode').textContent=isDaily?'Daily #'+st.dayN+' · '+W.n:'Endless'+(W.hol?' · '+W.hn:'');
@@ -1057,7 +1059,8 @@ function endRun(){
   const tick=n=>{const q=Math.min(1,(n-t0)/900),e=1-Math.pow(1-q,3);big.textContent=Math.round(s*e);eT.textContent='+'+Math.round(gain*e);if(q<1){if(Math.random()<.4)beep(500+q*700,.03,'square',.04);requestAnimationFrame(tick)}else beep(1046,.2,'triangle',.12)};
   requestAnimationFrame(tick);
   if(isNew)setTimeout(()=>{beep(784,.12,'square',.08);setTimeout(()=>beep(1046,.25,'square',.08),120)},950);
-  lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n};
+  lastRun={s,h,isDaily,day:st.day,dayN:st.dayN,wn:W.n,dbl:tk.total};
+  if(PORTAL){const b=$('bBrag');b.disabled=!(PT.on&&tk.total>0);b.innerHTML='+'+tk.total+' tokens<small>▶ watch an ad</small>'}
   if(isDaily&&save.daily[st.day]&&save.daily[st.day].best===s&&st.rec.length>20)try{localStorage.setItem('fling.gh',JSON.stringify({day:st.day,s,ch:save.char,r:st.rec}))}catch(e){}
   try{chEnd(s,isDaily)}catch(e){logErr(e)}
   track('run_end',{mode:runMode,world:W.id,metres:h,score:s,secs:Math.round((Date.now()-st.t0)/1000),stars:st.starN,perfects:st.pc,zone:st.zone||0,new_best:isNew,tokens:gain,how:st.quit?'quit':'fell',char:cid,first_run:save.runs===1});
@@ -1071,6 +1074,16 @@ const VERSION='1.9';
 const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
+const PORTAL='';/* '' on playflingup.com; 'cg' in the CrazyGames build (portal/build.sh sets it) */
+/* Portal SDK adapter: does nothing on the website */
+let adOn=false;
+const PT={on:false,sdk:null,async init(){if(PORTAL!=='cg'||!window.CrazyGames)return;try{await window.CrazyGames.SDK.init();this.sdk=window.CrazyGames.SDK;this.on=true}catch(e){logErr(e)}},
+  play(){if(this.on)try{this.sdk.game.gameplayStart()}catch(e){}},
+  stop(){if(this.on)try{this.sdk.game.gameplayStop()}catch(e){}},
+  happy(){if(this.on)try{this.sdk.game.happytime()}catch(e){}},
+  ad(type,done){if(!this.on){done(false);return}let fin=0;const end=ok=>{if(fin)return;fin=1;adOn=false;applyVol();done(ok)};
+    try{this.sdk.ad.requestAd(type,{adStarted:()=>{adOn=true;applyVol()},adFinished:()=>end(true),adError:()=>end(false)})}catch(e){end(false)}}};
+function adThen(fn){if(PORTAL&&save.runs>0)PT.ad('midgame',()=>fn());else fn()}
 const STORE=false;/* true only in the App Store build, where token packs are real purchases */
 const SITE=/^https?:$/.test(location.protocol)&&!/claude|anthropic|usercontent|localhost/.test(location.host)?location.origin+location.pathname.replace(/index\.html$/,''):'';
 
@@ -1228,11 +1241,11 @@ $('grid').addEventListener('click',e=>{
   toast('You got '+c.n+'!');buzz([20,40,20]);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.14,'square',.08),i*90));
 });
 
-$('bDaily').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('daily');beep(523,.1,'triangle')};
+$('bDaily').onclick=()=>{unlockAudio();$('menu').hidden=true;adThen(()=>{newRun('daily');beep(523,.1,'triangle')})};
 $('chGo').onclick=()=>{const c=chGet();if(!c)return;unlockAudio();$('menu').hidden=true;const d=save.daily[today()];newRun(c.m==='d'&&c.d===today()&&!(d&&d.tries>=3)?'daily':'endless');beep(523,.1,'triangle');track('challenge',{step:'accept'})};
 $('chX').onclick=()=>{try{localStorage.removeItem('fling.ch')}catch(e){}$('chal').hidden=true;track('challenge',{step:'dismiss'})};
-$('bEndless').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};
-function setPause(v){if(v&&(mode!=='play'||!st||st.dead))return;paused=v;$('pause').hidden=!v;if(v){down=null;st.aim=null}else last=performance.now();applyVol()}
+$('bEndless').onclick=()=>{unlockAudio();$('menu').hidden=true;adThen(()=>{newRun('endless');beep(523,.1,'triangle')})};
+function setPause(v){if(v&&(mode!=='play'||!st||st.dead))return;if(v!==paused)v?PT.stop():PT.play();paused=v;$('pause').hidden=!v;if(v){down=null;st.aim=null}else last=performance.now();applyVol()}
 $('pResume').onclick=()=>{$('set').hidden=true;setPause(false);beep(600,.06,'triangle')};
 $('pQuit').onclick=()=>{if(!st||st.dead)return;$('pause').hidden=true;paused=false;applyVol();st.dead=true;st.quit=1;endRun()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);
@@ -1437,14 +1450,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudPush(t
 $('bShop').onclick=openShop;$('bProf').onclick=openProfile;$('pBack').onclick=showMenu;
 $('bPlay').onclick=()=>{unlockAudio();$('menu').hidden=true;newRun('endless');beep(523,.1,'triangle')};$('bShop2').onclick=openShop;$('bHome').addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&!$('over').hidden)showMenu()});
 $('sBack').onclick=showMenu;
-$('bAgain').onclick=()=>{$('over').hidden=true;newRun(lastRun&&lastRun.isDaily?'daily':'endless')};
+$('bAgain').onclick=()=>{$('over').hidden=true;adThen(()=>newRun(lastRun&&lastRun.isDaily?'daily':'endless'))};
 $('bHome').onclick=showMenu;
-$('bBrag').onclick=chShare;
+$('bBrag').onclick=()=>{if(!PORTAL){chShare();return}const r=lastRun;if(!r||!r.dbl||r.dblDone)return;const b=$('bBrag');b.disabled=true;
+  PT.ad('rewarded',ok=>{if(!ok){b.disabled=false;toast('No ad right now. Try again later.');return}r.dblDone=1;save.tokens+=r.dbl;store();$('eTok').textContent='+'+r.dbl*2;b.innerHTML='Doubled!<small>+'+r.dbl+' tokens</small>';toast('+'+r.dbl+' tokens!');beep(1046,.2,'triangle',.12);buzz([20,40,20]);track('ad_reward',{tokens:r.dbl})})};
 
-const start=()=>{showMenu();requestAnimationFrame(frame);
+const start=()=>{if(PORTAL){document.documentElement.classList.add('portal');PT.init()}
+  showMenu();requestAnimationFrame(frame);
   try{const u=new URLSearchParams(location.search),r=document.referrer?new URL(document.referrer).hostname:'';const wasNew=!AN.id;
     track('session_start',{new_player:wasNew&&!save.runs,src:(u.get('s')||u.get('utm_source')||'').slice(0,30),ref:r===location.hostname?'':r,$current_url:location.origin+location.pathname,best:save.best});setTimeout(()=>anFlush(),3000)}catch(e){}
-  chRead();chBanner();
+  if(!PORTAL){chRead();chBanner()}
   if(ONLINE)setTimeout(()=>fbInit().catch(()=>{}),acHint()?200:1200)};
 window.claude?.hot?.snapshot?.(()=>({}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start();

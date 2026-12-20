@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
 Sitemap: https://playflingup.com/sitemap.xml
+Disallow: /portal/

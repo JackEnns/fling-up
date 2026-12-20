@@ -72,6 +72,8 @@ Use tagged links everywhere so we know where players come from:
 - Instagram: `playflingup.com/?s=ig`
 - Texting friends: `playflingup.com/?s=friends`
 
+> **Note (Dec 20, 2026, from Jack):** published games are paused over the holidays, so no new games go live until the break ends. Submit now and expect review or launch after the holidays.
+
 ## 3. Poki application (Jack + Claude)
 **Why first:** biggest web game site. They usually want **web-only exclusivity for 5 years** (app stores are still allowed). If we go to CrazyGames first, a Poki deal is probably off the table.
 **Decision for Jack first:** OK with Poki being the only *website* (besides ours) for 5 years? Ask Poki whether playflingup.com can stay up.
@@ -86,7 +88,7 @@ Use tagged links everywhere so we know where players come from:
 ## 4. CrazyGames submission (only if Poki says no or doesn't answer)
 - [ ] Jack: Safari → **developer.crazygames.com** → sign up
 - [ ] Jack: ask their support: *"Do you require exclusivity? Is a first-on-CrazyGames revenue bonus available?"*
-- [ ] Claude: make a CrazyGames build:
+- [x] Claude: CrazyGames build DONE (v1.9): playflingup.com/portal has the zip, covers and listing text. Was:
   - their SDK
   - their ads (rewarded only at first)
   - no outside links except privacy

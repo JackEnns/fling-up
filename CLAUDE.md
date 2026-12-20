@@ -36,6 +36,7 @@ Every push to `main` deploys automatically through `.github/workflows/pages.yml`
 - Keep the game original: no copying of other games' names or art.
 
 ## Next up
+- **Holiday pause (Dec 20, 2026, from the owner):** published games are paused over the holidays, so new portal launches wait until after the break.
 The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, then PostHog analytics, then Poki (then CrazyGames), then TikTok. Firebase accounts are ON HOLD until analytics prove retention.
 
 **Built:**

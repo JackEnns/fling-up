@@ -75,6 +75,7 @@ Use tagged links everywhere so we know where players come from:
 > **Note (Dec 20, 2026, from Jack):** published games are paused over the holidays, so no new games go live until the break ends. Submit now and expect review or launch after the holidays.
 
 ## 3. Poki application (Jack + Claude)
+- [x] **SUBMITTED Dec 20, 2026** at developers.poki.com (link playflingup.com, engine 'AI/Claude/ChatGPT', 3 gameplay screenshots, said only on our own site). Waiting for a reply. If there's no answer by about Jan 15, 2027, submit the CrazyGames zip (playflingup.com/portal).
 **Why first:** biggest web game site. They usually want **web-only exclusivity for 5 years** (app stores are still allowed). If we go to CrazyGames first, a Poki deal is probably off the table.
 **Decision for Jack first:** OK with Poki being the only *website* (besides ours) for 5 years? Ask Poki whether playflingup.com can stay up.
 

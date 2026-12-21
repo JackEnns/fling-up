@@ -7,7 +7,7 @@ const dstr=(o=0)=>{const a=new Date();a.setDate(a.getDate()+o);return a.getFullY
 const dayNo=s=>Math.round((Date.parse(s)-Date.parse('2026-12-21'))/864e5)+1;
 /* weights */
 const IMP={g:[.035274,'oz'],kg:[2.20462,'lb'],t:[1.10231,'tons']};
-function fmt(w,u){let k=u;if(S.imp){w*=IMP[u][0];k=IMP[u][1]}return (w<20?Math.round(w*10)/10:Math.round(w)).toLocaleString('en')+'\u00a0'+k}
+function fmt(w,u){let k=u;if(S.imp){w*=IMP[u][0];k=IMP[u][1];if(u=='g'&&w>=48){w/=16;k='lb'}}else if(u=='g'&&w>=1000){w/=1000;k='kg'}return (w<2?Math.round(w*100)/100:w<20?Math.round(w*10)/10:Math.round(w)).toLocaleString('en')+'\u00a0'+k}
 /* sound: everything is synthesised */
 let AC,master,mt=0,mi=0;
 function wake(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();master=AC.createGain();master.connect(AC.destination);master.gain.value=S.snd?.5:0;mt=AC.currentTime+.1}if(AC.state=='suspended')AC.resume()}
@@ -76,13 +76,14 @@ function stepSim(){const s=G.sim,h0=s.hit,l0=s.lost.length;s.step();
   sync();if(s.done)settled()}
 function settled(){const s=G.sim,st=G.st,run=G.run;G.sim=null;
   if(s.tip){run.end='tip';run.pend=null;G.last=IT()[G.p.i];run.last=G.p.i;save();return bust('tip')}
-  Object.assign(st,s.snap());st.lost+=s.lost.length;st.shelf[G.p.s]=st.deck.length?st.deck.shift():-1;run.pend=null;const now=ratio(),ov=now>1+1e-9,risky=G.was>.62||now>.8;if(ov){run.end='over';run.last=G.p.i}save();
+  Object.assign(st,s.snap());st.lost+=s.lost.length;if(!G.food)st.shelf[G.p.s]=st.deck.length?st.deck.shift():-1;run.pend=null;const now=ratio(),ov=now>1+1e-9,risky=G.was>.62||now>.8;if(ov){run.end='over';run.last=G.p.i}save();
   // the held breath: safe and doomed loads look the same until it ends
   if(risky){V.tense=1;V.stage=2;V.bt=.84;tone(110,1.2,'sawtooth',.05,170);say('…',1200)}
   later(risky?1250:160,()=>{V.tense=0;if(ov)return bust('over');V.stage=stageOf(now);V.bt=BT[V.stage];if(risky){tone(392,.12);setTimeout(()=>tone(587,.2),90)}else tone(500,.08,'sine',.2);if(Math.random()<.35)squawk();
-    if(!s.lost.length)say(Math.abs(st.ang)>.24?pick(['I’m tipping!','Other side! Other side!','Lopsided. Very lopsided.']):pick(Q[V.stage]));panel.classList.remove('lock');shelf(G.p.s);G.busy=0})}
+    if(!s.lost.length)say(Math.abs(st.ang)>.24?pick(['I’m tipping!','Other side! Other side!','Lopsided. Very lopsided.']):pick(Q[V.stage]));panel.classList.remove('lock');if(G.food)return foodSettled();shelf(G.p.s);G.busy=0})}
 function finish(o){const r=G.run;if(!r.res[r.i])r.res[r.i]=o;save();hud()}
 function bust(why){panel.classList.remove('lock');const dir=why=='tip'?Math.sign(V.ang)||1:0,st=G.st,it=IT()[G.run.last??0],u=G.R.t.u;crash(dir);V.stage=2;noise(.7,1,1400);tone(300,.8,'sawtooth',.16,40);setTimeout(squawk,260);if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(x){}
+  if(G.food){later(1500,()=>foodEnd(why));return}
   finish({p:0,pts:0,c:'r',k:it.n});const tot=sum(),was=Math.floor((tot-it.w)/G.R.lim*100);
   later(1500,()=>{say(pick(['Tell my mum.','I warned you.','Ow. Everything.','I live here now.']),2600);
   ui.innerHTML=`<div class="sc"><span class="big">${why=='tip'?'Tipped!':'Splat!'}</span><b>0 points</b></div><div class="bar"><i class="bad" style="width:100%"></i></div>${why=='tip'?`<p><b>${it.n}</b> (${fmt(it.w,u)}) pulled her too far to one side. Put heavy things near the middle, or balance both sides.</p>`:`<p>Over by <b>${fmt(tot-G.R.lim,u)}</b>. The last one: <b>${it.n}</b>, ${fmt(it.w,u)}.</p><p>${was>0?`You were sitting on ${was}% before that.`:'That one was never going to work.'}</p>`}${fact(it)}`;next()})}
@@ -124,9 +125,10 @@ function menu(){tok++;G=null;resetScene(0,...tower([find('Bicycle'),find('Giant 
   const d=dstr(),on=S.day==d&&S.run,done=on&&S.run.res.length>=5;
   ui.innerHTML=`<ul class="how"><li>Pick a thing, slide to aim, let go to drop.</li><li>Weights are real but secret. Heavy things tip her more!</li><li>Get close to her limit. Over it, or off balance: splat!</li></ul>
   <button class="btn" id="pl">${done?'See today’s score':on&&(S.run.i||S.run.st)?'Carry on today’s run':'Today’s deliveries'}</button>
-  <div class="row"><button class="btn b2" id="fr">Free play</button><button class="btn b2" id="un">Units: ${S.imp?'lb':'kg'}</button></div>
+  <div class="row"><button class="btn b2" id="ty">Type a food</button><button class="btn b2" id="fr">Free play</button></div>
+  <div class="seg" role="group" aria-label="Units"><button id="u0" class="${S.imp?'':'on'}" aria-pressed="${!S.imp}">g, kg, tonnes</button><button id="u1" class="${S.imp?'on':''}" aria-pressed="${!!S.imp}">oz, lb, tons</button></div>
   <p class="meta">Daily #${dayNo(d)}${S.best?` · Best: ${S.best}`:''}${S.streak?` · Streak: ${S.last==d||S.last==dstr(-1)?S.streak:0}`:''}</p>`;
-  $('pl').onclick=()=>startRun(1);$('fr').onclick=()=>startRun(0);$('un').onclick=()=>{S.imp=S.imp?0:1;save();menu();$('un').focus()}}
+  $('pl').onclick=()=>startRun(1);$('fr').onclick=()=>startRun(0);$('ty').onclick=startFood;[0,1].forEach(k=>$('u'+k).onclick=()=>{S.imp=k;S.fu=k?'oz':'g';save();menu();$('u'+k).focus()})}
 $('home').onclick=menu;
 addEventListener('resize',size);
 try{boot3();menu();requestAnimationFrame(frame)}catch(x){console.error(x);ui.innerHTML='<h2>This phone can’t show 3D right now</h2><p>Try closing other tabs, then open the game again.</p>'}

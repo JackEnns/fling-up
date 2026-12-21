@@ -12,12 +12,12 @@ function record(fn){const out=[];let M=[1,0,0,1,0,0],st=[],cur=[];const A=(x,y)=
   const og=g,oP=window.Path2D;window.Path2D=class{constructor(s){this.s=s}};g=f;try{fn()}finally{g=og;window.Path2D=oP}return out}
 // drop the ink outlines, keep real lines and colour
 const clean=l=>l.filter((o,i)=>o.fill||!((o.stroke==INK&&l.some((q,j)=>j>i&&q.stroke&&q.k==o.k))||(l[i-1]&&l[i-1].fill&&l[i-1].k==o.k)||(l[i+1]&&l[i+1].stroke&&l[i+1].k==o.k)));
-const recC=new Map(),recOf=it=>{let r=recC.get(it.n);if(!r)recC.set(it.n,r=record(()=>it.f()));return r};
+const recC=new Map(),recOf=it=>{let r=recC.get(it.id||it.n);if(!r)recC.set(it.id||it.n,r=record(()=>it.f()));return r};
 const matC={},mat=(k,c)=>matC[c]||(matC[c]=new H3.MeshStandardMaterial({color:c,flatShading:true,roughness:.75,side:2}));
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!=(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
 // Build a true 3D model from an object's drawing: big shapes become solid bodies, details wrap onto their surface
 const geoC=new Map();
-function model(it){const k='low',key=it.n;let L0=geoC.get(key);if(!L0){L0=[];const solids=[],surf=(x,y)=>{let z=0;for(const s of solids)z=Math.max(z,s(x,y));return z};let maxA=0;
+function model(it){const k='low',key=it.id||it.n;let L0=geoC.get(key);if(!L0){L0=[];const solids=[],surf=(x,y)=>{let z=0;for(const s of solids)z=Math.max(z,s(x,y));return z};let maxA=0;
   for(const o of clean(recOf(it)))for(const s of o.subs){let a=1e9,b=1e9,c=-1e9,d1=-1e9;s.p.forEach(p=>{a=Math.min(a,p[0]);c=Math.max(c,p[0]);b=Math.min(b,p[1]);d1=Math.max(d1,p[1])});const w=c-a,h=d1-b,ar=w*h,mx=(a+c)/2,my=(b+d1)/2;
    if(o.stroke){if(s.p.length<2)continue;const pts=s.p.map(p=>V3(p[0],-p[1],surf(p[0],p[1])));if(s.c)pts.push(pts[0].clone());const under=pts.some(p=>p.z>1),cv=new H3.CatmullRomCurve3(pts,false,'catmullrom',.1);L0.push([new H3.TubeGeometry(cv,Math.min(40,pts.length*2),Math.max(1.1,o.lw*(under?.42:.55)),k=='low'?5:8),o.stroke]);continue}
    if(w<.5||h<.5)continue;const u=surf(mx,my),solid=u<1||ar>maxA*.42;maxA=Math.max(maxA,ar);let G1;

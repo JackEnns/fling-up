@@ -9,7 +9,8 @@ export const perks=(lv,gear)=>{ const o={spd:0,dash:0,ring:0,hp:LVSTEP*(lv-1),dm
 
 export class Game {
   // me: {id, drip, gear, lv}; skill: 0 to 1; mode: solo (last one standing), duo (four pairs), train (practice dummies)
-  constructor({ me, skill=.4, ev=()=>{}, ids=null, mode='solo', arena='block' }={}) {
+  constructor({ me, skill=.4, ev=()=>{}, ids=null, mode='solo', arena='block', twist=null }={}) {
+    this.tw=twist; this.wet=0;
     this.mode=mode; this.train=mode==='train';  this.ev=ev; this.map=new Map2(arena); this.t=-3; this.f=[]; this.shots=[]; this.pools=[]; this.storms=[]; this.orbs=[]; this.items=[]; this.later=[]; this.over=false; this.skill=skill;
     const pool=ids||[...ORDER,...ORDER.slice().sort(()=>R()-.5)]; let list=ids?ids.map(id=>({id})):[{...me}];
     if(!ids){ const rest=pool.filter((x,i)=>!(i<6&&x===me.id)).slice(0,7); list.push(...rest.map(id=>({id}))); }
@@ -22,6 +23,7 @@ export class Game {
       const f={ i, team, id:o.id, d, pow:mode==='duo'?d.duo||d.pow:d.pow, el:d.el, bot, name:bot?names[i%names.length]:'You', drip:bot?(R()<.42?1+(R()*7|0):0):o.drip||0, gear, p, x:Math.cos(a)*18.5, z:Math.sin(a)*18.5, vx:0, vz:0, kx:0, kz:0, face:0, hp, max:hp, r:.55, spd:d.spd*(1+p.spd),
         charge:0, cd:0, dash:0, dashCd:0, inv:0, surge:0, surging:0, stun:0, freeze:0, slow:0, slowBy:1, mark:null, reactCd:0, stolen:null, calm:0, alive:true, kos:0, dealt:0, place:0, by:null, slip:0, seq:0,
         inp:{mx:0,mz:0,aim:0,hold:false,fire:false,dash:false,surge:false}, ai:{t:0,tg:null,str:R()<.5?1:-1,heavy:false,wait:0,seen:new Set(),err:0,gx:0,gz:0,sk:clamp(skill+(R()-.5)*.25,.05,1)} };
+      if(twist==='tiny'){ f.r=.42; f.spd*=1.25; f.size=.68; } if(twist==='fuse'){ const E=Object.keys(LEAD).filter(k=>k!==f.el); f.stolen=E[R()*E.length|0]; }
       this.map.push(f,.6); f.face=Math.atan2(-f.x,-f.z); f.inp.aim=f.face; this.f.push(f);
     });
     if(this.train) this.f.forEach((f,i)=>{ if(i){ const a=i*PI2/5; f.x=Math.sin(a)*5; f.z=Math.cos(a)*5; } else { f.x=0; f.z=0; f.surge=1; } this.map.push(f,.6); f.hx=f.x; f.hz=f.z; });
@@ -50,7 +52,8 @@ export class Game {
   }
   // partners return near each other; practice dummies return to their spot
   stepBack(dt){
-    if(this.train) for(const p of this.map.props) if(!p.on&&(p.back=(p.back??9)-dt)<=0){ p.on=true; p.back=undefined; p.hp=p.k==='crate'?170:60; this.ev('prop',p); }
+    if(this.tw==='flood'&&(this.wet-=dt)<=0){ this.wet=2.5; let n=this.pools.filter(p=>p.k==='water').length; while(n++<9&&this.pools.length<15){ const a=R()*PI2, r=Math.sqrt(R())*Math.min(19,this.ring.r); this.pool('water',clamp(this.ring.x+Math.sin(a)*r,-20,20),clamp(this.ring.z+Math.cos(a)*r,-20,20),2.4+R()*1.2,24+R()*14,null); } }
+    if(this.train||this.tw==='crates') for(const p of this.map.props) if(!p.on&&(p.back=(p.back??(this.train?9:5))-dt)<=0&&!this.near(p.x,p.z,.9,null).length){ p.on=true; p.back=undefined; p.hp=p.k==='crate'?170:60; this.ev('prop',p); }
     for(const f of this.f){ if(f.alive||!(f.back>0)) continue; const p=this.f.find(q=>q!==f&&q.alive&&q.team===f.team); if(!this.train&&!p){ f.back=0; continue; } if((f.back-=dt)>0) continue;
       if(this.train){ f.x=f.hx; f.z=f.hz; } else { const g=this.ring; let best=null, bd=-1e9; for(let i=0;i<14;i++){ const a=R()*PI2, d=2+R()*3, x=p.x+Math.sin(a)*d, z=p.z+Math.cos(a)*d; if(this.map.hitBox(x,z,.7)||Math.hypot(x-g.x,z-g.z)>g.r-1) continue; const e=this.near(x,z,99,f)[0], q=e?Math.hypot(e.x-x,e.z-z):0; if(q>bd){ bd=q; best=[x,z]; } } [f.x,f.z]=best||[p.x,p.z]; }
       Object.assign(f,{alive:true,back:0,hp:this.train?f.max:f.max*.55,stolen:null,mark:null,stun:0,freeze:0,slow:0,surging:0,leap:null,charge:0,holding:false,cd:.3,dash:0,inv:1.4,vx:0,vz:0,kx:0,kz:0,wx:0,wz:0,px:f.x,pz:f.z,place:0}); f.inp.fire=f.inp.hold=f.inp.surge=f.inp.dash=false; f.ai.tg=null; f.ai.t=0; this.map.push(f,.6); this.ev('back',f); }
@@ -69,18 +72,19 @@ export class Game {
     const I=f.inp; for(const k of ['cd','dashCd','inv','stun','freeze','slow','reactCd','slip']) if(f[k]>0) f[k]-=dt;
     if(f.mark&&(f.mark.t-=dt)<=0) f.mark=null; f.calm+=dt;
     if(f.calm>4&&f.hp<f.max) f.hp=Math.min(f.max,f.hp+f.max*.07*dt);
-    if(go) f.surge=Math.min(1,f.surge+dt*(this.train?.2:.011));
+    if(go) f.surge=Math.min(1,f.surge+dt*(this.train?.2:this.tw==='surge'?.06:.011));
     const out=f.stun>0||f.freeze>0; let mx=I.mx, mz=I.mz; const ml=Math.hypot(mx,mz); if(ml>1){mx/=ml;mz/=ml;}
     if(f.surging>0){ f.surging-=dt; if(f.el==='earth'&&f.surging<.34){ if(!f.leap){ const q=this.near(f.x,f.z,7,f)[0]; f.leap=q||f; } const q=f.leap; if(q!==f&&q.alive&&f.surging>0){ const dx=q.x-f.x, dz=q.z-f.z, l=Math.hypot(dx,dz), m=Math.max(0,l-.9)*Math.min(1,dt/f.surging); if(l>.01){ f.x+=dx/l*m; f.z+=dz/l*m; } } } if(f.surging<=0){ f.leap=null; this.surgeGo(f); } mx=mz=0; f.inv=Math.max(f.inv,.1); }
     if(out||!go){ mx=mz=0; if(out){ f.charge=0; f.holding=false; I.fire=false; } }
     if(!out&&go&&f.surging<=0){
       if(I.surge&&f.surge>=1){ f.surge=0; f.surging=.62; f.charge=0; f.holding=false; f.face=I.aim; f.cd=.95; this.ev('surge',f); }
       else if(I.dash&&f.dashCd<=0&&f.dash<=0){ const l=Math.hypot(mx,mz); f.dx=l>.15?mx/l:Math.sin(f.face); f.dz=l>.15?mz/l:Math.cos(f.face); f.dash=.3; f.dashCd=2.6*(1-f.p.dash); f.inv=.2; this.ev('dash',f); }
-      if(I.hold&&f.cd<=0){ if(!f.holding){ f.holding=true; f.charge=0; } const was=f.charge; f.charge=Math.min(1,f.charge+dt/.85); if(was<1&&f.charge>=1) this.ev('charged',f); f.face=I.aim; }
+      if(I.hold&&f.cd<=0){ if(!f.holding){ f.holding=true; f.charge=0; } const was=f.charge; f.charge=Math.min(1,f.charge+dt/(this.tw==='quick'?.42:.85)); if(was<1&&f.charge>=1) this.ev('charged',f); f.face=I.aim; }
       if(I.fire){ if(f.cd<=0){ const full=f.charge>=1; f.face=I.aim; f.charge=0; f.holding=false; full?this.heavy(f):this.light(f); I.fire=false; } else if(f.cd>.25) I.fire=false; }
       else if(!I.hold&&f.holding){ f.holding=false; f.charge=0; }
     }
     I.dash=I.surge=false;
+    if(go&&this.tw==='ice') f.slip=Math.max(f.slip,.1);
     // movement: quick to start, quick to stop, slippery on ice
     const ease=(a,b,r)=>a+(b-a)*(1-Math.exp(-r*dt)); f.pace=ease(f.pace??1,(f.charge>.12?.64:1)*(f.slow>0?f.slowBy:1),9); const sp=f.spd*f.pace; let tx=mx*sp, tz=mz*sp;
     if(f.dash>0){ // slide: bursts out, then eases back into a run
@@ -130,7 +134,7 @@ export class Game {
 
   /* ---------- damage ---------- */
   hurt(f,d,src,el,o={}){
-    if(!f.alive||this.over) return; if(src){ d*=(1+src.p.dmg)*(o.dot?1:src.pow); if(src!==f){ src.surge=Math.min(1,src.surge+d/1050*(1+src.p.surge)); src.dealt+=d; src.calm=0; } f.by=src; }
+    if(!f.alive||this.over) return; if(src){ d*=(1+src.p.dmg)*(o.dot?1:src.pow); if(src!==f){ src.surge=Math.min(1,src.surge+d/1050*(1+src.p.surge)); src.dealt+=Math.min(d,f.hp); src.calm=0; } f.by=src; }
     f.hp-=d; f.calm=0; f.surge=Math.min(1,f.surge+d/3200*(1+f.p.surge)); this.ev('hurt',f,d,src,el,o); if(f.hp<=0) this.ko(f,src);
   }
   hit(f,d,src,el,o={}){
@@ -174,7 +178,8 @@ export class Game {
       case 'ice+wind': B(3.7,130,2,{freeze:1.1*q}); break;
     }
   }
-  pool(k,x,z,r,dur,own){ if(Math.abs(x)>HALF||Math.abs(z)>HALF) return; const p={k,x,z,r,dur,t:0,own,tick:.2,zap:0}; this.pools.push(p); this.ev('pool',p); }
+  pool(k,x,z,r,dur,own){ if(Math.abs(x)>HALF||Math.abs(z)>HALF) return; if(this.pools.length>=20) this.ev('poolend',this.pools.shift()); // the most that can be drawn at once
+    const p={k,x,z,r,dur,t:0,own,tick:.2,zap:0}; this.pools.push(p); this.ev('pool',p); }
   storm(own,el,el2,x,z,r,dur,dps,pull,a){ const s={el,el2,x,z,r,dur,t:0,own,dps,pull,tick:0,a:a??R()*PI2}; this.storms.push(s); this.ev('storm',s); }
   // elements change puddles: zap water, freeze it, melt ice
   touch(x,z,el,src,r=.4){ for(const p of this.pools){ if(Math.hypot(p.x-x,p.z-z)>p.r+r) continue; let n=null; if(p.k==='water') n={volt:'shock',ice:'ice',earth:'mud'}[el]; else if(p.k==='ice'&&el==='fire') n='water'; else if(p.k==='mud'&&el==='fire') n='lava'; if(n){ p.k=n; p.own=src; p.t=0; p.dur=Math.min(p.dur,5); p.zap=0; this.ev('change',p); } } }

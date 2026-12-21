@@ -103,3 +103,9 @@ export const JOBS = [ // one from each group every day, the same for everyone
   [ { k:'top3', to:3, d:'Finish in the top 3 three times', c:110 }, { k:'wins', to:1, d:'Win a match', c:110 }, { k:'dealt', to:9000, d:'Deal 9,000 damage', c:110 } ],
 ];
 export const JOBALL = 80; // bonus for finishing all three
+
+// one special rule a day, by day of the week (Sunday first), the same for everyone
+export const TWISTS = [
+  { k:'surge', n:'Surge Party', d:'Your surge fills five times faster' }, { k:'flood', n:'Flooded', d:'Puddles everywhere. Zap them, freeze them' }, { k:'quick', n:'Quick Charge', d:'Charged attacks power up twice as fast' },
+  { k:'ice', n:'Black Ice', d:'The whole street is slippery' }, { k:'crates', n:'Crate Rush', d:'Smashed crates and hydrants come back' }, { k:'fuse', n:'Fusion Fever', d:'Everyone starts with a stolen element' }, { k:'tiny', n:'Small Fry', d:'Everyone is tiny and very fast' } ];
+export const TWISTPAY = 100; // first twist win each day

@@ -34,7 +34,7 @@ export class City {
   constructor(scene,map){
     this.scene=scene; const g=new T.Group(); this.g=g; scene.add(g);
     const tex=ground(), gm=new T.MeshToonMaterial({map:tex}), fl=new T.Mesh(new T.PlaneGeometry(64,64),gm); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; g.add(fl); this.floor=fl;
-    const b=new Builder(); let ox=0,oz=0,ry=0; const a=(geo,c,x,y,z,o={})=>{ const cs=Math.cos(ry), sn=Math.sin(ry); b.add(geo,c,ox+x*cs+z*sn,y,oz-x*sn+z*cs,{...o,wy:ry},-1); };
+    const pb=new Builder(); let b=pb, ox=0,oz=0,ry=0; const a=(geo,c,x,y,z,o={})=>{ const cs=Math.cos(ry), sn=Math.sin(ry); b.add(geo,c,ox+x*cs+z*sn,y,oz-x*sn+z*cs,{...o,wy:ry},-1); };
     const cars=['#ff5f8f','#2fb6c9','#ffc53d','#f4efe6'], cont=['#d8452e','#2a7fd1','#e39a1f','#3a9d6a'];
     for(const o of map.boxes){ ox=o.x; oz=o.z; ry=o.ry;
       if(o.k==='car'){ const c=cars[o.n]; a(G.box(4.3,.62,2.05,.22),c,0,.62,0); a(G.box(2.3,.62,1.75,.24),c,-.15,1.15,0); a(G.box(2.34,.36,1.5,.1),'#25344f',-.15,1.18,0,{o:0}); a(G.box(1.9,.36,1.8,.1),'#25344f',-.15,1.18,0,{o:0}); a(G.box(1.9,.1,1.4,.05),c,-.15,1.46,0,{o:0}); for(const [x,z] of [[1.35,.95],[1.35,-.95],[-1.35,.95],[-1.35,-.95]]){ a(G.cyl(.42,.42,.3,16),INK,x,.42,z,{rx:1.5708}); a(G.cyl(.22,.22,.34,10),'#e9dccb',x,.42,z,{rx:1.5708,o:0}); } for(const z of [.65,-.65]){ a(G.box(.1,.2,.4,.04),'#fff3c4',2.13,.7,z,{g:1,o:.4}); a(G.box(.1,.2,.4,.04),'#ff4a3a',-2.13,.7,z,{g:.9,o:.4}); } a(G.box(4.32,.1,.5,.04),'#ffffff',0,.88,0,{o:0}); }
@@ -43,6 +43,7 @@ export class City {
       if(o.k==='barrier'){ a(G.box(2.4,.5,.6,.1),'#f4ead9',0,.25,0); a(G.box(2.4,.55,.36,.1),'#f4ead9',0,.68,0); for(let i=-2;i<=2;i++) a(G.box(.24,.34,.4,.03),'#ff6a3d',i*.48,.7,0,{rz:.45,o:0}); }
       if(o.k==='vend'){ const c=['#ff5f8f','#2fb6c9','#ff8a3d','#8a5cff'][o.n]; a(G.box(1.2,2.1,1.5,.1),c,0,1.05,0); for(const q of [-1,1]){ a(G.box(.06,1.2,1.1,.04),'#fff6d8',q*.6,1.3,0,{g:1,o:.3}); for(let i=0;i<3;i++) for(let j=0;j<3;j++) a(G.box(.05,.24,.2,.04),pick(['#ff5f8f','#5ff4ff','#ffd90f','#8dff9e']),q*.64,.95+i*.36,-.34+j*.34,{g:.7,o:0}); a(G.box(.06,.22,.9,.04),INK,q*.6,.4,0,{o:0}); } }
     }
+    b=new Builder();
     // shopfronts on the far side, houses at the sides, a low wall nearest the camera
     ry=0; const wall=['#d9604c','#e88f5a','#7a5aa8','#3f8f98','#c94f6d','#efb45c','#5872c4'];
     const building=(cx,cz,w,h,d,face,i)=>{ ox=cx; oz=cz; ry=face; const c=wall[i%wall.length]; a(G.box(w,h,d,.08),c,0,h/2,0); a(G.box(w+.3,.4,d+.3,.08),'#f6e4d0',0,h,0,{o:.7}); a(G.box(w+.1,.35,d+.1,.05),INK,0,.18,0,{o:0});
@@ -55,7 +56,7 @@ export class City {
     // kerbside fence
     ry=0; for(let i=-11;i<=11;i++){ for(const s of [1,-1]){ ox=0;oz=0; a(G.cyl(.06,.06,1.3,6),INK,s*22.8,.65,i*2,{o:0}); if(s>0) a(G.cyl(.06,.06,1.3,6),INK,i*2,.65,22.8,{o:0}); a(G.cyl(.06,.06,1.3,6),INK,i*2,.65,-22.8,{o:0}); } }
     for(const y of [.55,1.15]){ ox=oz=0; for(const s of [1,-1]){ a(G.box(.08,.1,45.6,.03),'#f6e4d0',s*22.8,y,0,{o:.4}); a(G.box(45.6,.1,.08,.03),'#f6e4d0',0,y,s*22.8,{o:.4}); } }
-    const geo=b.merge(); const m=new T.Mesh(geo,this.mat=toon('#ffd9b0',.12)), l=new T.Mesh(geo.line,outline(.035)); m.castShadow=m.receiveShadow=true; g.add(m,l);
+    const add=(B,cast)=>{ const geo=B.merge(), m=new T.Mesh(geo,this.mat=toon('#ffd9b0',.12)), l=new T.Mesh(geo.line,outline(.035)); m.castShadow=cast; m.receiveShadow=true; g.add(m,l); }; add(pb,true); add(b,false); // only things inside the arena cast shadows
     const signs=[['NOODLES','#ff5f8f','#fff6e8',5.4,1.4],['ARCADE','#5a2f9e','#5ff4ff',5,1.4],['BOBA','#ffc53d',INK,4,1.4],['24 HR','#1f1830','#ff8a3d',3.6,1.3],['KICKS','#2fa39a','#fff6e8',4.6,1.4],['RECORDS','#c4281c','#ffd90f',5.4,1.3],['LAUNDRY','#2a7fd1','#fff6e8',5.4,1.3]];
     X=-27.2; for(const s of signs){ const p=neon(...s); p.position.set(X,3.5,-23.2); g.add(p); X+=7.75; }
     const sky=new T.Mesh(new T.SphereGeometry(120,24,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{uTime},vertexShader:'varying vec3 p; void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p; uniform float uTime; float h(float n){return fract(sin(n)*4375.5);} void main(){ float y=p.y; vec3 c=mix(vec3(1.,.72,.38),vec3(.98,.4,.42),smoothstep(-.02,.16,y)); c=mix(c,vec3(.45,.24,.6),smoothstep(.14,.5,y)); vec2 s=p.xy-vec2(-.18,.13); if(p.z<0.) c=mix(c,vec3(1.,.93,.66),step(length(s),.085)); float cl=sin(p.x*9.+uTime*.03)+sin(p.x*21.+1.7)*.5; c=mix(c,vec3(1.,.82,.62),.7*step(abs(y-.2-.012*cl),.012+.008*cl)*step(p.z,0.)); float a=atan(p.x,-p.z)*22.; float b=.05+.075*h(floor(a)); if(y<b) c=mix(vec3(.62,.27,.45),vec3(.5,.22,.44),h(floor(a)+3.)); if(y<b-.015&&h(floor(a*4.)+floor(y*140.)*7.)>.78) c=vec3(1.,.8,.45); gl_FragColor=vec4(c,1.);

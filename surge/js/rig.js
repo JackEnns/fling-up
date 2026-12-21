@@ -255,10 +255,12 @@ export class Rig {
     this.mat=toon(EL[def.el].c,.55); this.omat=outline(.026);
     this.mesh=new T.SkinnedMesh(g,this.mat); this.line=new T.SkinnedMesh(g.line,this.omat);
     for(const m of [this.mesh,this.line]){ m.frustumCulled=false; this.g.add(m); m.bind(sk,new T.Matrix4()); }
+    // coloured silhouette, drawn only where something hides the fighter (depth test 6 = "behind")
+    this.xmat=new T.MeshBasicMaterial({color:EL[def.el].c,depthWrite:false}); this.xmat.depthFunc=6; this.ghost=new T.SkinnedMesh(g.line,this.xmat); this.ghost.frustumCulled=false; this.ghost.renderOrder=.2; this.ghost.visible=false; this.mesh.renderOrder=this.line.renderOrder=.4; this.g.add(this.ghost); this.ghost.bind(sk,new T.Matrix4());
     this.mesh.castShadow=true; this.sk=sk;
     this.b.head.scale.setScalar(.9); this.g.scale.setScalar(def.big); this.p={}; this.phase=Math.random()*6; this.anim=null; this.t=Math.random()*9; this.sw=[0,0,0]; this.side=1; this.lag=new T.Vector3();
   }
-  dispose(){ this.mat.dispose(); this.omat.dispose(); this.sk.dispose(); this.g.removeFromParent(); }
+  dispose(){ this.mat.dispose(); this.omat.dispose(); this.xmat.dispose(); this.sk.dispose(); this.g.removeFromParent(); }
   play(name,dur,o={}){ this.anim={name,dur,t:0,...o}; if(name==='light') this.side*=-1; }
   hand(v,right=true){ this.b[right?'foreR':'foreL'].getWorldPosition(v); return v; }
   // s: {spd (0-1), back (-1..1 facing vs travel), charge 0-1, dash, stun, frozen, ko, dance}
@@ -274,7 +276,7 @@ export class Rig {
     if(this.id==='zeph'){ rootY=.06+Math.sin(t*2.6)*.035; }
     const v=s.spd||0;
     if(v>.05){
-      const dir=(s.back??1)<-.25?-1:1; this.phase+=dt*(8.5+v*6)*dir; const f=this.phase, S=Math.sin(f), C=Math.cos(f)*dir, k=Math.min(1,v*1.2);
+      const dir=(s.back??1)<-.35?-1:1; this.phase+=dt*(3.5+v*11)*dir; const f=this.phase, S=Math.sin(f), C=Math.cos(f)*dir, k=Math.min(1,v*1.2);
       if(this.id==='zeph'){ // skating: long glides
         const g=Math.sin(f*.55), h=Math.cos(f*.55); set('legL',-.25+g*.75,0,.12+Math.max(0,g)*.35); set('shinL',.45+Math.max(0,-g)*.5); set('legR',-.25-g*.75,0,-.12-Math.max(0,-g)*.35); set('shinR',.45+Math.max(0,g)*.5);
         hy=-.1; set('spine',.42*k,-g*.35,g*.12); set('head',-.3,g*.25); set('armL',g*1.0+.2,0,.45); set('foreL',-.6); set('armR',-g*1.0+.2,0,-.45); set('foreR',-.6); rz=-h*.1; rootY=.02;
@@ -330,6 +332,10 @@ export class Rig {
       if(this.id==='jolt'){ set('armL',-2.2,0,.6); set('foreL',-1.7); }
       if(A&&A.name!=='hit'){ /* attack previews win */ }
     }
+    // hips turn toward the direction of travel while the chest keeps facing the target
+    this.tw=(this.tw||0)+(((A&&A.name==='heavy'&&st==='spin')||s.dash||s.stun||s.ko!=null?0:(s.twist||0))-(this.tw||0))*(1-Math.exp(-11*dt)); if(q.hips) q.hips[1]+=this.tw; if(q.spine) q.spine[1]-=this.tw*.85;
+    // lean into starts, stops and turns
+    rx+=s.lx||0; rz+=s.lz||0;
     // blend toward the target pose
     const k=1-Math.exp(-rate*(s.hero||s.dance?.55:1)*dt), b=this.b;
     for(const n in q){ const r=b[n].rotation, w=q[n]; r.x+=(w[0]-r.x)*k; r.y+=(w[1]-r.y)*k; r.z+=(w[2]-r.z)*k; }

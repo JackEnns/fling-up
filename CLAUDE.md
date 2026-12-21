@@ -82,5 +82,7 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
 - **Economy:** coins from placing and KOs. Outfits are looks only. Levels (max +10%) and gear (about 5%) are small edges, and bots always get your level and gear count. No real-money purchases exist; never fake them. No loot boxes.
 - **Save:** localStorage `surge.v1`. Add migrations, never rename keys.
 - **Balance:** after changing fighter numbers run `node --experimental-default-type=module surge/tools/balance.mjs 0 600`; every fighter should land near 12.5% (tune `pow` in data.js).
+- **Always sideways (owner's request):** `js/screen.js` turns `#app` 90 degrees when a touch phone is upright or rotation-locked. Use `SCR.w/h`, `pt(e)` and `SCR.safe`, never `innerWidth`/`clientX`; in CSS use `var(--vw)`, `var(--st)` and the `.land/.short/.low` classes, not media queries or `vw`/`env()`.
+- **Smooth movement:** fixed 60 steps a second with drawing blended between steps (`G.mark()`, `G.blend`, `f.rx/rz`). The camera follows velocity, not facing. Effects are pre-drawn in `View.warm()` to avoid first-use stutter. Keep freeze-frames very short; they read as lag.
 - **Gotcha:** scrolling panels over the 3D canvas must not have a fully opaque background, or Chrome skips drawing the canvas behind them.
 - **Next:** owner playtest, then usernames and sign-in (reuse the Firebase approach above), then leaderboards. Live online matches need a paid server, so rivals are bots for now.

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dave's Asleep</title>
+<meta name="claude:search" content="A one-minute 3D typing game. A tiny mouse robs a sleeping dragon called Dave: type each word to steal the treasure, freeze when he opens his eyes, and run before greed gets you toasted. Candle-lit low-poly cave, on-screen keyboard, sound and a best score to beat.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Type to steal. Freeze when he looks. Run before you get greedy.">
+<meta name="theme-color" content="#2a1020">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;700;800&display=swap">
+<style>
+:root{--deep:#2a1020;--mid:#48203a;--key:#643052;--gold:#ffc93c;--cream:#fff0d6;--red:#ff5a3c;--sky:#4fd3dc;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font:500 17px/1.4 Rubik,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;width:100%;height:100%}
+#glow{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 30px var(--red);transition:opacity .12s;z-index:1}#glow.on{opacity:1}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ic{position:fixed;top:12px;width:44px;height:44px;border-radius:14px;background:#2a1020cc;display:grid;place-items:center;z-index:4}#home{left:12px}#snd{right:12px}
+h1,h2,.f{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;margin:0;line-height:1}
+#logo{position:fixed;inset-inline:0;top:clamp(56px,8vh,86px);text-align:center;z-index:2;pointer-events:none}#logo h1{font-size:clamp(54px,17vw,92px);line-height:.88;color:var(--gold);text-shadow:0 5px 0 #8a4a10}#logo span{color:var(--sky);text-shadow:0 5px 0 #14626c}
+#say{position:fixed;top:14px;inset-inline:62px;text-align:center;z-index:2;pointer-events:none;font-size:clamp(25px,7.4vw,38px);min-height:42px;display:grid;place-items:center;text-shadow:0 3px 0 #1c0915}
+#say.stir{color:var(--gold)}#say.look{color:var(--red);animation:sh .09s infinite alternate}@keyframes sh{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+#pop{position:fixed;z-index:2;left:0;top:0;pointer-events:none;font-size:30px;color:var(--gold);text-shadow:0 3px 0 #1c0915;opacity:0}
+#panel{position:fixed;inset:auto 0 0;z-index:3;background:#2a1020fd;border-radius:20px 20px 0 0;border-top:5px solid var(--mid);padding:12px 8px max(12px,env(safe-area-inset-bottom))}#panel>div{max-width:560px;margin:auto}
+.pad{padding:4px 10px}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;padding:0 2px 11px}
+.loot{display:flex;align-items:center;gap:9px;font-size:33px;font-variant-numeric:tabular-nums}.loot::before{content:"";width:28px;height:28px;flex:none;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 5px #e29a1c}
+.kr{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
+.k{flex:1 1 0;max-width:52px;height:50px;border-radius:10px;background:var(--key);font:800 21px Rubik,sans-serif;text-transform:uppercase;padding:0;box-shadow:0 3px 0 #1a0813}.k.dn,.k:active{transform:translateY(3px);box-shadow:none;background:#8a4a72}
+.look .k{background:#5a1c1c;color:#ffb8a8}
+.btn{display:block;width:100%;min-height:56px;border-radius:16px;background:var(--gold);color:#40200a;font:400 24px "Lilita One",Rubik,sans-serif;box-shadow:0 5px 0 #a8650f}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a8650f}.btn:disabled{background:var(--mid);color:#d8b3c8;box-shadow:none;cursor:default;font-size:18px}
+.btn.b2{background:var(--key);color:var(--cream);box-shadow:0 5px 0 #1a0813}
+.how{margin:0 0 14px;text-align:center;font-size:19px;font-weight:700;line-height:1.45}.how b{color:var(--gold)}.how i{font-style:normal;color:#ff8d76}.how u{text-decoration:none;color:var(--sky)}
+.meta{text-align:center;margin:12px 0 0;font-size:16px}
+.res{text-align:center}.res .f{font-size:50px;color:var(--gold)}.res.bad .f{color:#ff7a5e}.res p{margin:7px 0;font-size:18px;text-wrap:balance}
+.reg{background:var(--mid);border-radius:16px;padding:12px 14px;margin:12px 0;text-wrap:balance}.reg b{color:var(--gold)}.row{display:flex;gap:10px}.row>*{flex:1}.row .btn:last-child{flex:1.7}
+textarea{width:100%;height:80px;margin-top:12px;border-radius:12px;padding:10px;font:16px Rubik,sans-serif;user-select:text;-webkit-user-select:text}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:660px){.k{height:43px}.btn{min-height:48px}.kr{margin-bottom:5px}#logo{top:36px}#logo h1{font-size:50px}#panel{padding-top:9px}.hud{padding-bottom:8px}.loot{font-size:28px}}
+@media(prefers-reduced-motion:reduce){#say.look{animation:none}}
+</style></head><body>
+<canvas id="cv" role="img" aria-label="Dave, a blue dragon in a nightcap, asleep on his gold, and a small mouse with a sack"></canvas><div id="glow"></div>
+<button class="ic" id="home" aria-label="Back to menu" hidden><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button><button class="ic" id="snd"></button>
+<div id="logo"><h1><span>Dave’s</span><br>Asleep</h1></div>
+<div id="say" class="f" hidden></div><div id="pop" class="f" aria-hidden="true"></div><div id="live" class="sr" aria-live="polite"></div>
+<div id="panel"><div id="ui"></div></div>
+<script src="lib/three.min.js"></script><script src="cave.js"></script><script src="game.js"></script>
+</body></html>

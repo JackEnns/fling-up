@@ -91,3 +91,10 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
 - The first game of the day is the daily (seeded by local date, same for everyone, answer saved before the animation plays); after that "Play again" gives random questions. Save key `poison.v1`.
 - Files, no build step: `words.js` (generated: do not edit by hand), `rules.js`, `pond.js` (three.js pond, Gulp the frog, letter blocks), `game.js` (screens, keyboard, sound). To change answers edit `tools/common.txt` (common answers, used for "You could have said") and run `python3 tools/build.py <folder with WordNet data.noun>` (npm package `wordnet-db`). Unknown words cost nothing. WordNet's licence is in `tools/`.
 - Merging to `main` puts it live at playflingup.com/poison-letter/.
+
+## Fourth game: Dave's Asleep (`/daves-asleep/`)
+- The owner found Poison Letter too much like Krillion, so this has no questions, no trivia and no daily: a pure typing game. A mouse steals from Dave, a sleeping dragon in a nightcap. Type the word to steal the treasure, freeze when his eyes open, tap Run to keep the gold.
+- Rules in `game.js` (`RULE`): letters pay 10+2n gold (n = treasures so far), 5x while Dave stirs. A stir is a false alarm 35% of the time; otherwise his eyes open and any key after 0.15 s loses everything. Stirs get shorter and more frequent with each treasure. Typos only make him stir sooner. Run is blocked while he looks. Tuned by simulation: best time to run is about 9 treasures for slow typists, 11 average, 13 fast. Recheck if the numbers change.
+- Files, no build step: `cave.js` (three.js cave, Dave, mouse, treasure models `KIND`, letter blocks), `game.js` (words `LOOT` = word, model, colour; screens, keyboard, sound). Save key `dave.v1`.
+- Keep the panel background slightly see-through with rounded corners: a solid square one hid the top of the 3D picture in Chromium.
+- Merging to `main` puts it live at playflingup.com/daves-asleep/.

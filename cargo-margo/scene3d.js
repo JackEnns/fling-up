@@ -2,9 +2,9 @@
 const cv=document.getElementById('cv'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let W=0,H=0,DPR=1.5,RD=null;
-const V={scene:0,stage:0,tense:0,splat:0,happy:0,b:0,bv:0,bt:.06,ang:0,cargo:[],free:[],bits:[],t:0,dead:0,shake:0,az:0,aim:null,hop:0};
+const V={scene:0,stage:0,tense:0,splat:0,happy:0,b:0,bv:0,bt:.06,ang:0,cargo:[],free:[],bits:[],t:0,dead:0,shake:0,az:0,live:0,hop:0};
 const SKY=[['#ff9d7a','#ffe3a8',1.35,'#fff0d0',2.7,'#ffb98f'],['#4cc3ee','#d6f7f2',1.5,'#fff6e0',2.8,'#8fdcf0'],['#ff8f45','#ffe08a',1.25,'#ffe2b0',2.9,'#ffb65c'],['#3a2370','#ff7f94',1.15,'#ffc0d0',2.1,'#a34f8c'],['#0d0828','#4a2384',1.1,'#e6dcff',2.6,'#2d1660']];
-let S3,cam,sun,hemi,root,bird,pallet,beam,isles=[];
+let S3,cam,sun,hemi,root,bird,pallet,isles=[];
 const add=(p,geo,c,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,ry=0)=>{const m=new H3.Mesh(geo,typeof c=='string'?mat(0,c):c);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;p.add(m);return m};
 const cyl=(a,b,h,n=7)=>new H3.CylinderGeometry(a,b,h,n),bx=(a,b,c)=>new H3.BoxGeometry(a,b,c),cone=(a,h,n=6)=>new H3.ConeGeometry(a,h,n),ico=(a,d1=0)=>new H3.IcosahedronGeometry(a,d1);
 function island(i){if(isles[i])return isles[i];const G=new H3.Group(),q=rnd(i*31+7),A=(...a)=>add(G,...a),ring=(n,r0,r1,f)=>{for(let k=0;k<n;k++){const a=k/n*6.283+q()*.5,r=r0+q()*(r1-r0),x=Math.cos(a)*r,z=Math.sin(a)*r;if(z>50&&Math.abs(x)<170)continue;f(x,z,.8+q()*.6,k)}};
@@ -20,14 +20,11 @@ const bgT=[];function setWorld(i){V.scene=i;const G=island(i);isles.forEach(o=>o
 function boot3(){RD=new H3.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});RD.shadowMap.enabled=true;RD.shadowMap.type=H3.PCFSoftShadowMap;RD.toneMapping=H3.ACESFilmicToneMapping;RD.toneMappingExposure=1.15;
   S3=new H3.Scene();cam=new H3.PerspectiveCamera(30,1,20,5000);hemi=new H3.HemisphereLight('#fff','#9a86d8',1.5);S3.add(hemi);sun=new H3.DirectionalLight('#fff',2.6);sun.position.set(190,620,330);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-330,right:330,top:640,bottom:-260,near:10,far:1500});sun.shadow.bias=-.001;sun.shadow.normalBias=2;S3.add(sun);
   root=new H3.Group();S3.add(root);bird=new Bird('low');root.add(bird.g);pallet=new H3.Group();root.add(pallet);for(const z of[-24,0,24])add(pallet,bx(PAL.w,5,18),'#e0a35e',0,2.5,z);for(const x of[-62,0,62])add(pallet,bx(12,6,68),'#b97a3c',x,-3,0);for(const s of[-1,1])add(pallet,bx(8,PAL.rail+4,70),'#c98645',s*(PAL.w/2-4),PAL.rail/2,0);for(const x of[-14,14])add(pallet,bx(7,40,70),'#0b7f75',x,-24,0);
-  beam=new H3.Mesh(bx(1,1,1),new H3.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.35,depthWrite:false}));beam.visible=false;S3.add(beam);size()}
+  size()}
 function size(){W=innerWidth;H=innerHeight;if(!RD)return;DPR=Math.min(devicePixelRatio||1,V.cap||2);RD.setPixelRatio(DPR);RD.setSize(W,H,false)}
-/* small 3D pictures for the shelf */
-const thC=new Map();let thS,thK;function thumb(it){let c=thC.get(it.id||it.n);if(c)return c;if(!thS){thS=new H3.Scene();thS.add(new H3.HemisphereLight('#fff','#b9a6e0',2));const d1=new H3.DirectionalLight('#fff',2.6);d1.position.set(1.2,3,3);thS.add(d1);thK=new H3.OrthographicCamera(-59,59,56,-56,1,1000)}
-  const m=model(it),h=-hullOf(it).top/ISC;thS.add(m);thK.position.set(130,h/2+90,300);thK.lookAt(0,h/2,0);const w=236/DPR,q=224/DPR;RD.setScissorTest(true);RD.setScissor(0,0,w,q);RD.setViewport(0,0,w,q);RD.setClearColor(0,0);RD.render(thS,thK);c=document.createElement('canvas');c.width=236;c.height=224;c.getContext('2d').drawImage(cv,0,cv.height-224,236,224,0,0,236,224);RD.setScissorTest(false);RD.setViewport(0,0,W,H);thS.remove(m);thC.set(it.id||it.n,c);return c}
 /* cargo */
 const mk=it=>{const m=model(it);m.scale.setScalar(ISC);root.add(m);return m};
-function clearCargo(){[...V.cargo,...V.free].forEach(o=>root.remove(o.m));V.bits.forEach(b=>root.remove(b.m));if(V.aim)root.remove(V.aim.m);V.cargo=[];V.free=[];V.bits=[];V.aim=null}
+function clearCargo(){[...V.cargo,...V.free].forEach(o=>root.remove(o.m));V.bits.forEach(b=>root.remove(b.m));V.cargo=[];V.free=[];V.bits=[];V.live=0}
 function resetScene(i,items=[],snap={ang:0,items:[]}){clearCargo();setWorld(i);V.cargo=snap.items.map(s=>({it:items[s[0]],l:[s[1],s[2],s[3]],m:mk(items[s[0]])}));Object.assign(V,{ang:snap.ang,stage:0,bt:.06,b:0,bv:0,tense:0,splat:0,dead:0,happy:0,shake:0,menu:0,cd:0})}
 const topY=()=>V.cargo.reduce((a,o)=>Math.min(a,o.l[1]+hullOf(o.it).top),PAL.y-5);
 function setFree(o,vx,vy,vz){o.v=V3(vx,vy,vz);o.w=V3((Math.random()-.5)*7,(Math.random()-.5)*6,(Math.random()-.5)*7);V.free.push(o)}
@@ -40,8 +37,8 @@ let fl=0,fa=0,fn=0;
 function frame(now){requestAnimationFrame(frame);if(document.hidden||!RD)return;const raw=(now-(fl||now))/1000;fl=now;let dt=Math.min(.034,raw);
   fa+=raw;if(++fn==90){if(fa/90>.026&&DPR>1.1){V.cap=Math.max(1,DPR-.4);size()}fa=fn=0}
   draw3(dt)}
-function draw3(dt){V.t+=dt;const t=V.t,G1=window.G0&&G0();
-  if(G1&&G1.sim){V.acc=(V.acc||0)+dt;while(V.acc>1/60&&G1.sim){V.acc-=1/60;stepSim()}}
+function draw3(dt){V.t+=dt;const t=V.t;
+  if(V.live){V.acc=(V.acc||0)+dt;while(V.acc>1/60&&V.live){V.acc-=1/60;stepPile()}}
   V.bv+=((V.bt-V.b)*150-V.bv*8)*dt;V.b+=V.bv*dt;V.shake*=Math.pow(.02,dt);V.hop=Math.max(0,V.hop-dt);const hop=V.hop>0?Math.abs(Math.sin(V.hop*9))*16:0;
   if(V.dead)V.dead+=dt;const sd=dt*(V.dead&&V.dead<1.3&&!calm?.38:1);
   const sw=V.splat?0:(calm?.2:1)*Math.sin(t*(1.8+V.stage*1.5))*.011*(1+V.stage*.8+V.tense*1.6)+(V.tense&&!calm?Math.sin(t*46)*.006:0),A=V.ang+sw;
@@ -51,11 +48,11 @@ function draw3(dt){V.t+=dt;const t=V.t,G1=window.G0&&G0();
   V.cargo.forEach(o=>{o.sq=(o.sq||0)*Math.pow(.003,dt);put(o.m,o.l);o.m.scale.set(ISC*(1+o.sq),ISC*(1-o.sq),ISC*(1+o.sq))});
   V.free.forEach(o=>{o.v.y-=640*sd;o.m.position.addScaledVector(o.v,sd);o.m.rotation.x+=o.w.x*sd;o.m.rotation.y+=o.w.y*sd;o.m.rotation.z+=o.w.z*sd;const r=Math.hypot(o.m.position.x,o.m.position.z);if(o.m.position.y<14&&o.m.position.y>-40&&r<285&&o.v.y<0){o.m.position.y=14;o.v.y*=-.38;o.v.x*=.62;o.v.z*=.62;o.w.multiplyScalar(.5);if(Math.abs(o.v.y)<30){o.v.set(0,0,0);o.w.set(0,0,0)}}});
   V.bits=V.bits.filter(b=>{b.l-=dt;b.v.y-=(b.f?300:480)*dt;b.v.multiplyScalar(Math.pow(b.f?.35:.6,dt));b.m.position.addScaledVector(b.v,dt);if(b.m.position.y<4){b.m.position.y=4;b.v.set(0,0,0)}else{b.m.rotation.x+=b.w.x*dt;b.m.rotation.y+=b.w.y*dt}if(b.l<=0)root.remove(b.m);return b.l>0});
-  const top=topY();beam.visible=!!V.aim;if(V.aim){const a=V.aim;a.sx=a.sx==null?a.x:a.sx+(a.x-a.sx)*Math.min(1,dt*22);const y=py-(top-46);a.m.position.set(px+a.sx,y+Math.sin(t*4)*3,0);a.m.rotation.set(0,Math.sin(t*2)*.12,0);const lo=py-PAL.y;beam.position.set(px+a.sx,(y+lo)/2,0);beam.scale.set(4,Math.max(4,y-lo),4)}
+  const top=topY();
   isles[V.scene].children.forEach(c=>{if(c.userData.cl){c.position.x+=c.userData.cl*dt;if(c.position.x>1100)c.position.x=-1100}});
   // camera: frame Margo, her tower and whatever is hanging above it, between the sign and the shelf
-  const sh=Math.max(200,H-(panel.offsetHeight||240)+14),y0=V.menu?Math.min(H*.3,245):118,av=Math.max(110,sh-y0),need=Math.max(255,py-top+(V.aim||(G1&&G1.sim)?104:14)+14),tan=Math.tan(cam.fov*Math.PI/360),d1=Math.max(need*H/av/(2*tan),300/(W/H)/(2*tan)),k=Math.min(1,dt*4);
-  V.cd=V.cd?V.cd+(d1-V.cd)*k:d1;V.nd=V.nd?V.nd+(need-V.nd)*k:need;const az=V.aim||(G1&&G1.sim)?0:V.splat?.5*ease(cl(V.dead/3)):V.menu?Math.sin(t*.35)*.55:Math.sin(t*.4)*.24;V.az+=(az-V.az)*Math.min(1,dt*3.2);const cy=V.nd/2-10,j=()=>(Math.random()-.5)*V.shake;
+  const sh=Math.max(200,H-(panel.offsetHeight||240)+14),y0=V.menu?Math.min(H*.3,245):118,av=Math.max(110,sh-y0),need=Math.max(255,py-top+(V.live?70:14)+14),tan=Math.tan(cam.fov*Math.PI/360),d1=Math.max(need*H/av/(2*tan),300/(W/H)/(2*tan)),k=Math.min(1,dt*4);
+  V.cd=V.cd?V.cd+(d1-V.cd)*k:d1;V.nd=V.nd?V.nd+(need-V.nd)*k:need;const az=V.live?0:V.splat?.5*ease(cl(V.dead/3)):V.menu?Math.sin(t*.35)*.55:Math.sin(t*.4)*.24;V.az+=(az-V.az)*Math.min(1,dt*3.2);const cy=V.nd/2-10,j=()=>(Math.random()-.5)*V.shake;
   S3.fog.near=V.cd+420;S3.fog.far=V.cd+2100;cam.far=V.cd+4000;cam.aspect=W/H;cam.setViewOffset(W,H,0,H/2-(y0+sh)/2,W,H);cam.position.set(16+Math.sin(V.az)*V.cd+j(),cy+V.cd*.1+j(),Math.cos(V.az)*V.cd);cam.lookAt(16,cy,0);cam.updateMatrixWorld();
   RD.render(S3,cam);
   const hp=toPx(V3(bird.hd.position.x,bird.hd.position.y+34+hop,0));V.headX=hp[0];V.headY=hp[1];if(typeof placeSay=='function')placeSay();if(window.tagsAt)tagsAt()}

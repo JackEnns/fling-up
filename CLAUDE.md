@@ -76,10 +76,10 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
    - an App Store version (Capacitor, real in-app purchases, haptics)
 
 ## Second game: Cargo Margo (`/cargo-margo/`)
-- Separate game, no shared code with FLING UP!. Daily push-your-luck: stack objects with secret weights on Margo, a one-legged delivery flamingo, and deliver as close to her limit as possible. Going over = splat, 0 points.
-- `items.js` + `items2.js` (100 code-drawn objects, 20 in each of 5 weight classes, real-world approximate weights), `scene.js` (canvas backdrops, Margo, tower and crash), `game.js` (rules, screens, Web Audio). No build step.
-- Daily is seeded by local date (`makeRound`), 5 rounds, one try; every tap is saved in localStorage `margo.v1` before its result shows, so a reload can't undo a splat. Changing item order, weights or limits changes that day's puzzle.
-- Score: percent of limit, +25 at 90%, +50 at 97%. Shaking = 80% or more. Merging to `main` puts it live at playflingup.com/cargo-margo/.
-- Tools per round: New shelf once, Weigh one once (reveals one object's weight; act `w0`-`w2`). Weights must stay realistic: some were checked against sources Dec 21, 2026, the rest are estimates still to check.
-- `styles/` is a page of nine animation techniques for the owner to choose from (`lab.js` 2D, `lab3d.js` three.js, `labrun.js` runner); remove it once one is chosen. The owner rejected a first set that only changed the picture: options must differ in how things move.
-- The camel theme and the name "Last Straw" were avoided on purpose (existing games use them).
+- Separate game, no shared code with FLING UP!. Daily 3D physics balancing game: aim and drop objects with secret real-world weights onto a pallet carried by Margo, a one-legged delivery flamingo. Get close to her limit. Over the limit, or tipped too far = splat, 0 points.
+- Files, no build step: `items.js` + `items2.js` (100 code-drawn objects, 20 in each of 5 weight classes), `models.js` (turns each drawing into a low-poly 3D model, plus the `Bird` puppet), `physics.js` (`Sim`, matter.js in 2D, tilt = weight x distance from centre), `scene3d.js` (three.js worlds, camera, crash), `game.js` (rules, screens, Web Audio). Libraries self-hosted in `lib/` (three 0.158, matter 0.19).
+- The owner chose "3D toy world + ragdoll physics" from nine animation techniques (rejected a set that only changed the picture; options must differ in how things move).
+- Daily is seeded by local date (`makeRound`), 5 rounds, one try. State is in localStorage `margo.v1`. Each drop is saved (`run.pend`) before it plays and every `Sim` restarts from a rounded snapshot, so a reload gives the same result. Keep it that way: no Math.random or frame-time in `Sim`.
+- Tools per round: New shelf once, Weigh one once. Score: percent of limit, +25 at 90%, +50 at 97%, +10 level, -10 per dropped object; max 800. Shaking = 80% or more.
+- Weights must stay realistic: about 10 were checked against sources on Dec 21, 2026; the rest are estimates still to check.
+- Merging to `main` puts it live at playflingup.com/cargo-margo/. The camel theme and the name "Last Straw" were avoided on purpose (existing games use them).

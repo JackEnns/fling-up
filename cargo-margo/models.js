@@ -1,0 +1,42 @@
+// Turns every flat drawing into a 3D model, and builds Margo.
+const H3=window.THREE,V3=(x,y,z)=>new H3.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mixn=(a,b,k)=>a+(b-a)*k,ease=x=>x*x*(3-2*x);
+/* ---- turn any drawing into plain outlines, so each technique can rebuild it its own way ---- */
+const pathEl=document.createElementNS('http://www.w3.org/2000/svg','path'),pcache=new Map();
+function parseD(s){let r=pcache.get(s);if(r)return r;r=s.split(/(?=M)/).filter(Boolean).map(k=>{pathEl.setAttribute('d',k);const n=pathEl.getTotalLength(),m=Math.max(2,Math.min(70,Math.ceil(n/2.6))),p=[],c=/Z\s*$/i.test(k);for(let i=0;i<(c?m:m+1);i++){const q=pathEl.getPointAtLength(n*i/m);p.push([q.x,q.y])}return{p,c}});if(pcache.size>1500)pcache.clear();pcache.set(s,r);return r}
+function record(fn){const out=[];let M=[1,0,0,1,0,0],st=[],cur=[];const A=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]],mul=n=>{const m=M;M=[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]};
+  const f={fillStyle:'',strokeStyle:'',lineWidth:1,save(){st.push(M)},restore(){M=st.pop()||M},translate(x,y){mul([1,0,0,1,x,y])},rotate(a){const c=Math.cos(a),s=Math.sin(a);mul([c,s,-s,c,0,0])},scale(x,y){mul([x,0,0,y,0,0])},beginPath(){cur=[]},
+    ellipse(x,y,a,b,r=0,s=0,e=7){const w=Math.min(e-s,Math.PI*2),n=Math.max(10,Math.min(34,(a+b)|0)),p=[];for(let i=0;i<n;i++){const t=s+w*i/n,u=Math.cos(t)*a,v=Math.sin(t)*b;p.push(A(x+u*Math.cos(r)-v*Math.sin(r),y+u*Math.sin(r)+v*Math.cos(r)))}const c=A(x,y);cur.push({p,c:1,el:[c[0],c[1],a,b,r]})},arc(x,y,r,s,e){f.ellipse(x,y,r,r,0,s,e)},
+    roundRect(x,y,w,h,r){r=Math.min(r||0,w/2,h/2);const p=[];[[x+w-r,y+r,-1.5708],[x+w-r,y+h-r,0],[x+r,y+h-r,1.5708],[x+r,y+r,3.1416]].forEach(c=>{const k=r<1?0:3;for(let i=0;i<=k;i++){const t=c[2]+(k?i/k*1.5708:.785);p.push(A(c[0]+Math.cos(t)*r,c[1]+Math.sin(t)*r))}});cur.push({p,c:1})},
+    fill(p){add(p,{fill:f.fillStyle})},stroke(p){add(p,{stroke:f.strokeStyle,lw:f.lineWidth})}};
+  const add=(p,o)=>{const subs=p?parseD(p.s).map(q=>({c:q.c,p:q.p.map(v=>A(v[0],v[1]))})):cur;out.push({...o,subs,k:subs.length+':'+subs.map(s=>s.p[0].map(v=>v.toFixed(1))+s.p.length).join()})};
+  const og=g,oP=window.Path2D;window.Path2D=class{constructor(s){this.s=s}};g=f;try{fn()}finally{g=og;window.Path2D=oP}return out}
+// drop the ink outlines, keep real lines and colour
+const clean=l=>l.filter((o,i)=>o.fill||!((o.stroke==INK&&l.some((q,j)=>j>i&&q.stroke&&q.k==o.k))||(l[i-1]&&l[i-1].fill&&l[i-1].k==o.k)||(l[i+1]&&l[i+1].stroke&&l[i+1].k==o.k)));
+const recC=new Map(),recOf=it=>{let r=recC.get(it.n);if(!r)recC.set(it.n,r=record(()=>it.f()));return r};
+const matC={},mat=(k,c)=>matC[c]||(matC[c]=new H3.MeshStandardMaterial({color:c,flatShading:true,roughness:.75,side:2}));
+const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!=(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
+// Build a true 3D model from an object's drawing: big shapes become solid bodies, details wrap onto their surface
+const geoC=new Map();
+function model(it){const k='low',key=it.n;let L0=geoC.get(key);if(!L0){L0=[];const solids=[],surf=(x,y)=>{let z=0;for(const s of solids)z=Math.max(z,s(x,y));return z};let maxA=0;
+  for(const o of clean(recOf(it)))for(const s of o.subs){let a=1e9,b=1e9,c=-1e9,d1=-1e9;s.p.forEach(p=>{a=Math.min(a,p[0]);c=Math.max(c,p[0]);b=Math.min(b,p[1]);d1=Math.max(d1,p[1])});const w=c-a,h=d1-b,ar=w*h,mx=(a+c)/2,my=(b+d1)/2;
+   if(o.stroke){if(s.p.length<2)continue;const pts=s.p.map(p=>V3(p[0],-p[1],surf(p[0],p[1])));if(s.c)pts.push(pts[0].clone());const under=pts.some(p=>p.z>1),cv=new H3.CatmullRomCurve3(pts,false,'catmullrom',.1);L0.push([new H3.TubeGeometry(cv,Math.min(40,pts.length*2),Math.max(1.1,o.lw*(under?.42:.55)),k=='low'?5:8),o.stroke]);continue}
+   if(w<.5||h<.5)continue;const u=surf(mx,my),solid=u<1||ar>maxA*.42;maxA=Math.max(maxA,ar);let G1;
+   if(s.el){const [x,y,ra,rb,ro]=s.el,dt=k=='low'?[ra>14?9:6,ra>14?7:5]:[24,16];G1=new H3.SphereGeometry(1,dt[0],dt[1]);if(solid){const rz=Math.max(Math.min(ra,rb)*.95,u+2);G1.scale(ra,rb,rz);G1.rotateZ(-ro);G1.translate(x,-y,0);const co=Math.cos(ro),si=Math.sin(ro);solids.push((X1,Y1)=>{const dx=X1-x,dy=Y1-y,p=(dx*co+dy*si)/ra,q=(-dx*si+dy*co)/rb,r2=1-p*p-q*q;return r2>0?rz*Math.sqrt(r2):0})}
+     else{G1.scale(ra,rb,Math.max(1.4,Math.min(ra,rb)*.4));G1.rotateZ(-ro);G1.translate(x,-y,0);const P=G1.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)+surf(P.getX(i),-P.getY(i)))}}
+   else{const sh=new H3.Shape(s.p.map(p=>new H3.Vector2(p[0],-p[1]))),m=Math.min(w,h);let t=solid?Math.max(cl(m*(k=='rub'?.3:.4),3,24),u+1.5):1.6;const bv=Math.min(k=='low'?3:k=='clay'?6:9,m*.16,t*.7);G1=new H3.ExtrudeGeometry(sh,{depth:solid?2*(t-bv):1.5,bevelEnabled:true,bevelThickness:solid?bv:1,bevelSize:solid?bv*.8:.5,bevelOffset:solid?-bv*.8:-.5,bevelSegments:k=='low'?1:k=='clay'?3:5,curveSegments:4});
+     if(solid){G1.translate(0,0,-(t-bv));const pp=s.p;solids.push((x,y)=>inPoly(pp,x,y)?t:0)}else{const P=G1.attributes.position;for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)+surf(P.getX(i),-P.getY(i)));G1.computeVertexNormals()}}
+   L0.push([G1,o.fill])}
+  geoC.set(key,L0);if(geoC.size>90){const f=geoC.keys().next().value;geoC.get(f).forEach(a=>a[0].dispose());geoC.delete(f)}}
+ const G=new H3.Group();L0.forEach(([q,c])=>{const m=new H3.Mesh(q,mat(k,c));m.castShadow=m.receiveShadow=true;G.add(m)});return G}
+class Bird{constructor(k){this.k=k;const G=this.g=new H3.Group(),lo=k=='low',S=(r1,c,sx=1,sy=1,sz=1,par=G)=>{const m=new H3.Mesh(lo?new H3.IcosahedronGeometry(r1,1):new H3.SphereGeometry(r1,28,20),mat(k,c));m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;par.add(m);return m};
+   this.bd=new H3.Group();G.add(this.bd);S(30,'#ff5d8f',1.8,1,1.12,this.bd);for(const s of[-1,1]){const w=S(22,'#ff8fb3',1.55,.8,.34,this.bd);w.position.set(-8,2,s*29);w.rotation.z=-.12}
+   for(let i=0;i<3;i++){const t=new H3.Mesh(new H3.ConeGeometry(11,40,lo?5:14),mat(k,'#e63f78'));t.position.set(-60,6+(i-1)*11,(i-1)*6);t.rotation.z=1.57-(i-1)*.36;t.castShadow=true;this.bd.add(t)}
+   this.hd=new H3.Group();G.add(this.hd);S(18,'#ff6f9c',1.08,1,1,this.hd);const bk=S(11,'#fff2e2',1.5,.85,.8,this.hd);bk.position.set(23,-3,0);bk.rotation.z=-.35;const tp=S(8,'#2b1633',1.1,1.2,.9,this.hd);tp.position.set(36,-12,0);tp.rotation.z=-1;
+   this.ey=[];for(const s of[-1,1]){const w=S(8,'#ffffff',1,1.1,.7,this.hd);w.position.set(6,5,s*13);const p=S(4,'#2b1633',1,1.15,.6,this.hd);p.position.set(8,5,s*18.4);this.ey.push([w,p])}
+   const cp=new H3.Mesh(new H3.SphereGeometry(17,lo?8:24,lo?5:14,0,6.3,0,1.57),mat(k,'#18b8a9'));cp.position.y=10;this.hd.add(cp);const br=new H3.Mesh(new H3.CylinderGeometry(23,23,4,lo?9:28),mat(k,'#0b7f75'));br.position.set(5,11,0);this.hd.add(br);cp.castShadow=br.castShadow=true;
+   this.lm=[...Array(4)].map(()=>{const m=new H3.Mesh(new H3.CylinderGeometry(4.4,4.4,1,lo?6:16),mat(k,'#ff86a8'));m.castShadow=true;G.add(m);return m});this.kn=S(7.5,'#ff86a8');this.kn2=S(5.5,'#ff86a8');this.ft=S(11,'#ff86a8',1.4,.36,1);this.nk=new H3.Mesh(new H3.BufferGeometry(),mat(k,'#ff6f9c'));this.nk.castShadow=true;G.add(this.nk)}
+  limb(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);const q=b.clone().sub(a);m.scale.set(1,Math.max(.1,q.length()),1);m.quaternion.setFromUnitVectors(V3(0,1,0),q.normalize())}
+  set({bend=0,t=0,lean=0,tilt=0,panic=0}){const h=134-bend*76,k=bend*52,hip=V3(Math.sin(lean)*h,h,0),kn=V3(-k+hip.x*.5,h/2,6);this.h=h;this.hip=hip;this.limb(this.lm[0],V3(0,2,0),kn);this.limb(this.lm[1],kn,hip);this.kn.position.copy(kn);this.ft.position.set(6,3,0);const k2=V3(hip.x+34,h-20+Math.sin(t*3)*4,12);this.limb(this.lm[2],V3(hip.x+8,h+8,10),k2);this.limb(this.lm[3],k2,V3(hip.x+4,h-34+Math.sin(t*3)*4,12));this.kn2.position.copy(k2);
+   this.bd.position.set(hip.x,h+28,0);this.bd.rotation.z=-tilt;const nd=Math.max(0,tilt)*40,hx=hip.x+124+Math.sin(t*1.7)*3,hy=h+142-bend*26-nd;this.hd.position.set(hx,hy,Math.sin(t*1.1)*5+6);this.hd.rotation.y=Math.sin(t*.9)*.35-.35;
+   const c=new H3.CatmullRomCurve3([V3(hip.x+38,h+24-nd*.5,0),V3(hip.x+84,h+16-nd*.8,4),V3(hip.x+112,h+44-nd,6),V3(hx-20,hy-34,6),V3(hx-6,hy-4,this.hd.position.z)]);this.nk.geometry.dispose();this.nk.geometry=new H3.TubeGeometry(c,11,10.5,6);
+   this.ey.forEach(([w,p])=>{w.scale.set(1+panic*.4,1.1+panic*.5,.8);p.scale.setScalar(1-panic*.4)})}}

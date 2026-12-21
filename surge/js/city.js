@@ -11,6 +11,13 @@ export const LOOK={
   market:{ sun:['#b9b4ff',2.1], hemi:['#a99cff','#7a3f7e',1.9], rim:'#ff9fd8' },
   roof:{ sun:['#fff0cf',2.9], hemi:['#e4f4ff','#8a8fc0',1.6], rim:'#ffffff' },
 };
+// snow and lights from December 15 to January 5 (?snow in the address previews it)
+export const winter=(d=new Date())=>d.getMonth()===11&&d.getDate()>=15||d.getMonth()===0&&d.getDate()<=5||/[?&]snow\b/.test(globalThis.location?.search||'');
+const SNOW='#f3f8ff';
+// soft drifts along the edges and in patches, clear of the middle so the floor still reads
+function drifts(t){ const c=t.image, k=c.width/64, o=document.createElement('canvas'); o.width=o.height=c.width; const x=o.getContext('2d'); x.fillStyle=SNOW; // drawn solid first, then laid down once, so overlaps stay even
+  for(let i=0;i<74;i++){ const far=i<60, a=R()*6.283, r=far?19+R()*11:11+R()*5, px=(32+Math.sin(a)*r*(far?1.15:1))*k, pz=(32+Math.cos(a)*r*(far?1.15:1))*k, z=far?.75+R()*.75:.4+R()*.3; for(let j=0;j<7;j++){ const b=j*.9+R()*.4, d=z*(.55+R()*.5); x.beginPath(); x.arc(px+Math.cos(b)*d*1.35*k,pz+Math.sin(b)*d*.8*k,z*(.55+R()*.35)*k,0,7); x.fill(); } }
+  const g=c.getContext('2d'); g.save(); g.shadowColor='rgba(60,50,110,.55)'; g.shadowOffsetY=5; g.globalAlpha=.93; g.drawImage(o,0,0); g.restore(); t.needsUpdate=true; return t; }
 function paint(draw){ const S=2048, W=64, k=S/W, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d'), m=v=>(v+W/2)*k; draw(x,m,k,S); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; return t; }
 const spray=(x,m,k,s,px,pz,a,f,z)=>{ x.save(); x.translate(m(px),m(pz)); x.rotate(a); x.font=`${z*k}px Bungee, sans-serif`; x.textAlign='center'; x.lineJoin='round'; x.lineWidth=.28*k; x.strokeStyle=INK; x.strokeText(s,0,0); x.fillStyle=f; x.fillText(s,0,0); x.restore(); };
 function marketGround(){ return paint((x,m,k,S)=>{
@@ -61,7 +68,8 @@ function neon(txt,bg,fg,w,h){ const c=document.createElement('canvas'); c.width=
 export class City {
   constructor(scene,map){
     const K=this.kind=map.kind, L=this.look=LOOK[K]; this.scene=scene; const g=new T.Group(); this.g=g; scene.add(g);
-    const tex={block:ground,market:marketGround,roof:roofGround}[K](), gm=new T.MeshToonMaterial({map:tex}), fw=K==='roof'?46.4:64, fg=new T.PlaneGeometry(fw,fw), fu=fg.attributes.uv; for(let i=0;i<fu.count;i++) fu.setXY(i,.5+(fu.getX(i)-.5)*fw/64,.5+(fu.getY(i)-.5)*fw/64); const fl=new T.Mesh(fg,gm); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; g.add(fl); this.floor=fl;
+    const tex={block:ground,market:marketGround,roof:roofGround}[K](), cold=this.cold=winter(), gm=new T.MeshToonMaterial({map:tex}), fw=K==='roof'?46.4:64, fg=new T.PlaneGeometry(fw,fw), fu=fg.attributes.uv; for(let i=0;i<fu.count;i++) fu.setXY(i,.5+(fu.getX(i)-.5)*fw/64,.5+(fu.getY(i)-.5)*fw/64); const fl=new T.Mesh(fg,gm); fl.rotation.x=-Math.PI/2; fl.receiveShadow=true; g.add(fl); this.floor=fl;
+    if(cold) drifts(tex);
     const pb=new Builder(); let b=pb, ox=0,oz=0,ry=0; const a=(geo,c,x,y,z,o={})=>{ const cs=Math.cos(ry), sn=Math.sin(ry); b.add(geo,c,ox+x*cs+z*sn,y,oz-x*sn+z*cs,{...o,wy:ry},-1); };
     const cars=['#ff5f8f','#2fb6c9','#ffc53d','#f4efe6'], cont=['#d8452e','#2a7fd1','#e39a1f','#3a9d6a'];
     for(const o of map.boxes){ ox=o.x; oz=o.z; ry=o.ry;
@@ -82,6 +90,7 @@ export class City {
       if(o.k==='planter'){ a(BX(2.6,.6,.9,.08),'#b8674a',0,.3,0); for(let i=0;i<5;i++){ a(G.sph(.36),i%2?'#4fb06a':'#6fcf7f',-1+i*.5,.78,(i%2)*.16-.08); a(G.sph(.1),pick(['#ff5f8f','#ffd90f','#ffffff']),-1+i*.5+.1,1.1,.12,{o:.4}); } }
       if(o.k==='vend'){ const c=['#ff5f8f','#2fb6c9','#ff8a3d','#8a5cff'][o.n]; a(BX(1.2,2.1,1.5,.1),c,0,1.05,0); for(const q of [-1,1]){ a(BX(.06,1.2,1.1,.04),'#fff6d8',q*.6,1.3,0,{g:1,o:.3}); for(let i=0;i<3;i++) for(let j=0;j<3;j++) a(BX(.05,.24,.2,.04),pick(['#ff5f8f','#5ff4ff','#ffd90f','#8dff9e']),q*.64,.95+i*.36,-.34+j*.34,{g:.7,o:0}); a(BX(.06,.22,.9,.04),INK,q*.6,.4,0,{o:0}); } }
     }
+    if(cold) for(const o of map.boxes){ ox=o.x; oz=o.z; ry=o.ry; const q={car:[2.2,1.65,1.56,-.15],container:[6.2,2.5,2.62],dumpster:[2.4,1.4,1.26],barrier:[2.3,.34,1.02],vend:[1.24,1.54,2.18],stall:[4.4,2.4,2.64],truck:[4.1,2.2,2.4,.6],vent:[o.w*1.5,o.w*1.5,1.52],pipe:[4,.5,.98],planter:[2.4,.7,1.18]}[o.k]; if(q){ a(BX(q[0],.2,q[1]),SNOW,q[3]||0,q[2],0,{o:.5}); if(q[1]>1) a(G.sph(.42),SNOW,(q[3]||0)+q[0]*.24,q[2]+.08,-q[1]*.12,{sx:1.7,sy:.5,sz:1.2,o:0}); } }
     b=new Builder();
     // shopfronts on the far side, houses at the sides, a low wall nearest the camera
     ry=0; const wall=K==='market'?['#5a3f9a','#8a3f7a','#35599a','#6a3a8f','#a0446a','#2f6f8f','#4a4aa8']:['#d9604c','#e88f5a','#7a5aa8','#3f8f98','#c94f6d','#efb45c','#5872c4'];
@@ -102,6 +111,8 @@ export class City {
     // kerbside fence
     ry=0; if(K!=='roof'){ for(let i=-11;i<=11;i++){ for(const s of [1,-1]){ ox=0;oz=0; a(G.cyl(.06,.06,1.3,6),INK,s*22.8,.65,i*2,{o:0}); if(s>0) a(G.cyl(.06,.06,1.3,6),INK,i*2,.65,22.8,{o:0}); a(G.cyl(.06,.06,1.3,6),INK,i*2,.65,-22.8,{o:0}); } }
     for(const y of [.55,1.15]){ ox=oz=0; for(const s of [1,-1]){ a(BX(.08,.1,45.6,.03),'#f6e4d0',s*22.8,y,0,{o:.4}); a(BX(45.6,.1,.08,.03),'#f6e4d0',0,y,s*22.8,{o:.4}); } } }
+    if(cold){ ry=0; oz=0; const pine=(x,z,y0,k)=>{ ox=x; oz=z; a(G.cyl(.22,.28,.7,8),'#7a4a35',0,y0+.3*k,0,{k,o:.5}); for(let i=0;i<3;i++){ a(G.cone(1.35-i*.33,1.25,8),i%2?'#2f8f6b':'#26775a',0,y0+(1.15+i*.75)*k,0,{k}); a(G.cone(.8-i*.2,.4,8),SNOW,0,y0+(1.62+i*.75)*k,0,{k,o:0}); } for(let i=0;i<9;i++){ const t=i/9, w=(1.2-t*.85)*k; a(G.sph(.12),['#ff5f8f','#ffd90f','#5ff4ff'][i%3],Math.sin(i*2.4)*w,y0+(.8+t*2)*k,Math.cos(i*2.4)*w,{g:1,o:0}); } a(G.gem(.26),'#ffd90f',0,y0+3.55*k,0,{g:1,o:.4}); };
+      if(K==='roof') for(const x of [-21,21]) pine(x,-23.1,1,.95); else for(const x of [-20,-12,-4,4,12,20]) pine(x,-22.95,0,.82); }
     const add=(B,cast)=>{ const geo=B.merge(), m=new T.Mesh(geo,this.mat=toon(L.rim,.12)), l=new T.Mesh(geo.line,outline(.035)); m.castShadow=cast; m.receiveShadow=true; g.add(m,l); }; add(pb,true); add(b,false); // only things inside the arena cast shadows
     const signs=K==='roof'?[]:K==='market'?[['DUMPLINGS','#c4281c','#ffd90f',5.6,1.4],['LUCKY','#ffc53d','#c4281c',4.6,1.4],['MELON','#2fa39a','#fff6e8',4.6,1.4],['KARAOKE','#5a2f9e','#ff8fb3',5.4,1.4],['SKEWERS','#ff6a3d','#fff6e8',5.2,1.3],['TEA','#1f1830','#8dff9e',3.6,1.3],['PRIZES','#ff5f8f','#fff6e8',5,1.3]]:[['NOODLES','#ff5f8f','#fff6e8',5.4,1.4],['ARCADE','#5a2f9e','#5ff4ff',5,1.4],['BOBA','#ffc53d',INK,4,1.4],['24 HR','#1f1830','#ff8a3d',3.6,1.3],['KICKS','#2fa39a','#fff6e8',4.6,1.4],['RECORDS','#c4281c','#ffd90f',5.4,1.3],['LAUNDRY','#2a7fd1','#fff6e8',5.4,1.3]];
     let SX=-27.2; for(const s of signs){ const p=neon(...s); p.position.set(SX,3.5,-23.2); g.add(p); SX+=7.75; }

@@ -77,9 +77,9 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
 
 ## Second game: Cargo Margo (`/cargo-margo/`)
 - Separate game, no shared code with FLING UP!. Daily push-your-luck: stack objects with secret weights on Margo, a one-legged delivery flamingo, and deliver as close to her limit as possible. Going over = splat, 0 points.
-- `items.js` (65 code-drawn objects in 5 weight classes, real-world approximate weights), `scene.js` (canvas backdrops, Margo, tower and crash), `game.js` (rules, screens, Web Audio). No build step.
+- `items.js` + `items2.js` (100 code-drawn objects, 20 in each of 5 weight classes, real-world approximate weights), `scene.js` (canvas backdrops, Margo, tower and crash), `game.js` (rules, screens, Web Audio). No build step.
 - Daily is seeded by local date (`makeRound`), 5 rounds, one try; every tap is saved in localStorage `margo.v1` before its result shows, so a reload can't undo a splat. Changing item order, weights or limits changes that day's puzzle.
 - Score: percent of limit, +25 at 90%, +50 at 97%. Shaking = 80% or more. Merging to `main` puts it live at playflingup.com/cargo-margo/.
 - Tools per round: New shelf once, Weigh one once (reveals one object's weight; act `w0`-`w2`). Weights must stay realistic: some were checked against sources Dec 21, 2026, the rest are estimates still to check.
-- `styles/` is a page of six animation options for the owner to choose from; remove it once one is chosen.
+- `styles/` is a page of nine animation techniques for the owner to choose from (`lab.js` 2D, `lab3d.js` three.js, `labrun.js` runner); remove it once one is chosen. The owner rejected a first set that only changed the picture: options must differ in how things move.
 - The camel theme and the name "Last Straw" were avoided on purpose (existing games use them).

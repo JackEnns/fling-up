@@ -74,3 +74,13 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
    - online leaderboards
    - a CrazyGames build with rewarded ads
    - an App Store version (Capacitor, real in-app purchases, haptics)
+
+# STREET SURGE (second game, in `surge/`, working title)
+3D cel-shaded street brawler: 8 fighters, last one standing, one element each. Not linked from FLING UP and marked noindex. No build step: plain ES modules.
+- **Files:** `js/data.js` (all names, numbers, prices, outfits), `js/map.js` (collision, bot paths), `js/game.js` (match rules and bots, no graphics), `js/rig.js` (fighters built and animated in code), `js/fx.js` (effects), `js/city.js` (arena), `js/view.js` (match events to visuals and sound), `js/audio.js` (generated music and sounds), `js/main.js` (controls, HUD, menus, save). `js/three.js` is a trimmed three.js 0.188 bundle; fonts are self-hosted.
+- **Core loop:** tap = light attack, hold = charged attack, Surge meter = big move, dash dodges. A KO steals that rival's element, and the charged attack becomes a fusion (15 in `FUSE`). Hydrants make puddles that can be electrified or frozen.
+- **Economy:** coins from placing and KOs. Outfits are looks only. Levels (max +10%) and gear (about 5%) are small edges, and bots always get your level and gear count. No real-money purchases exist; never fake them. No loot boxes.
+- **Save:** localStorage `surge.v1`. Add migrations, never rename keys.
+- **Balance:** after changing fighter numbers run `node --experimental-default-type=module surge/tools/balance.mjs 0 600`; every fighter should land near 12.5% (tune `pow` in data.js).
+- **Gotcha:** scrolling panels over the 3D canvas must not have a fully opaque background, or Chrome skips drawing the canvas behind them.
+- **Next:** owner playtest, then usernames and sign-in (reuse the Firebase approach above), then leaderboards. Live online matches need a paid server, so rivals are bots for now.

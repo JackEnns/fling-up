@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Cargo Margo</title>
+<meta name="claude:search" content="A daily push-your-luck game. Players stack odd objects on Margo, a delivery flamingo standing on one leg, and guess their weights to get close to her limit without breaking it. Five rounds go from breakfast to blue whales. Bright cartoon graphics, sound, a score to share and a free play mode.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Load up the flamingo. Get as close to the limit as you dare. Five deliveries a day.">
+<meta name="theme-color" content="#2b1633">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rammetto+One&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{--ink:#2b1633;--pink:#ff5d8f;--sun:#ffd23f;--teal:#0fae9f;--soft:#4a2b57;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:#fff;font:700 16px/1.4 Figtree,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;width:100%;height:100%}
+h1,h2,.big{font-family:"Rammetto One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+#top{position:fixed;inset:0 0 auto;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:3}
+#top button{pointer-events:auto}
+.ic{width:44px;height:44px;border:0;border-radius:14px;background:var(--ink);color:#fff;font:800 15px Figtree,sans-serif;display:grid;place-items:center;cursor:pointer}
+#pips{display:flex;gap:6px;margin-top:6px;justify-content:center}
+#pips i{width:22px;height:9px;border-radius:9px;background:#2b163366;border:2px solid var(--ink)}
+#pips i.g{background:#43d17a}#pips i.y{background:var(--sun)}#pips i.r{background:#ff4040}#pips i.n{background:#fff}
+#sign{position:fixed;top:12px;left:50%;transform:translateX(-50%) rotate(-1.5deg);text-align:center;z-index:2;color:var(--ink);pointer-events:none}
+#sign div.t{background:var(--sun);border:4px solid var(--ink);border-radius:16px;padding:7px 18px 8px;box-shadow:0 5px 0 var(--ink);white-space:nowrap}
+#sign small{display:block;font-size:14px;line-height:1.2}
+#sign .big{font-size:30px}
+#logo{position:fixed;top:clamp(56px,9vh,96px);inset-inline:0;text-align:center;z-index:2;pointer-events:none;transform:rotate(-3deg)}
+#logo h1{font-size:clamp(46px,15vw,84px);line-height:.92;color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 6px 0 var(--ink))}
+#say{position:fixed;z-index:2;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:6px 12px;font-weight:800;pointer-events:none;opacity:0;transform:translate(-50%,-100%) scale(.7);transition:opacity .15s,transform .2s cubic-bezier(.3,1.8,.5,1);white-space:nowrap}
+#say.on{opacity:1;transform:translate(-50%,-100%)}
+#panel{position:fixed;inset:auto 0 0;z-index:3;background:var(--ink);padding:14px 14px max(14px,env(safe-area-inset-bottom));max-height:74vh;overflow-y:auto}
+#panel>div{max-width:540px;margin:auto}
+.btn{border:0;border-radius:18px;min-height:56px;padding:8px 18px;font:400 19px "Rammetto One",Figtree,sans-serif;background:var(--pink);color:var(--ink);box-shadow:0 5px 0 #b52a5a;cursor:pointer;width:100%}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b52a5a}
+.btn.b2{background:var(--soft);color:#fff;box-shadow:0 5px 0 #1a0a20;font:800 16px Figtree,sans-serif}
+.btn.go{background:#43d17a;box-shadow:0 5px 0 #1c8a48}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;gap:10px;margin-top:12px}.row>*{flex:1}
+#shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.card{border:0;border-radius:18px;background:#fff;color:var(--ink);padding:4px 4px 8px;height:126px;cursor:pointer;box-shadow:0 5px 0 #b9a3c4;font:800 14px/1.1 Figtree,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .12s}
+.card:active{transform:translateY(4px)}
+.card canvas{width:88px;height:84px}.card span{min-height:30px;display:grid;place-items:center}
+.card.pop{animation:pop .3s cubic-bezier(.3,1.7,.5,1)}
+.card.none{background:var(--soft);box-shadow:none}
+#panel.lock .card,#panel.lock .btn{pointer-events:none}
+#panel.lock .card{filter:brightness(.72)}
+@keyframes pop{from{transform:scale(.4)}}
+.bar{height:26px;border-radius:13px;background:var(--soft);overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:#43d17a;border-radius:13px}
+.bar i.bad{background:#ff4040}
+.sc{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sc .big{font-size:42px}.sc b{font-size:19px;color:var(--sun);text-align:right}
+p{margin:6px 0;font-weight:500}p b{font-weight:800}
+.fact{background:var(--soft);border-radius:14px;padding:9px 13px;font-size:15px}
+.rs{display:grid;grid-template-columns:minmax(0,1fr) 5.4em 3em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.rs .bar{height:14px;margin:0}.rs em{font-style:normal;text-align:right}
+.how{display:grid;gap:4px;font-weight:500;font-size:15px;margin:0 0 12px;padding:0;list-style:none;text-align:center}
+textarea{width:100%;height:110px;font:16px Figtree,sans-serif;border-radius:12px;padding:10px;margin-top:10px;user-select:text;-webkit-user-select:text}
+.meta{text-align:center;font-size:14px;margin:12px 0 0}
+@media(max-height:640px){.card{height:104px}.card canvas{width:66px;height:63px}.btn{min-height:46px}#sign .big{font-size:24px}#logo{top:44px}#logo h1{font-size:44px}}
+@media(prefers-reduced-motion:reduce){.card.pop{animation:none}#say{transition:none}}
+</style></head><body>
+<canvas id="cv" role="img" aria-label="Margo the flamingo standing on one leg with cargo on her back"></canvas>
+<div id="top"><button class="ic" id="home" aria-label="Back to menu" hidden>✕</button><span></span><button class="ic" id="snd" aria-label="Sound"></button></div>
+<div id="logo"><h1>Cargo<br>Margo</h1></div>
+<div id="sign" hidden><div class="t"><small id="sName"></small><span class="big" id="sLim"></span></div><div id="pips"></div></div>
+<div id="say" aria-live="polite"></div>
+<div id="panel"><div id="ui"></div></div>
+<script src="items.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body></html>

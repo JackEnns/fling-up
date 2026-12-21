@@ -1,59 +1,109 @@
 // Save data, controls, HUD, menus and the main loop.
-import { EL, ICON, FIGHTERS, ORDER, FUSE, fuseKey, fuseName, DRIPS, GEAR, LVCOST, LVSTEP, PAY } from './data.js';
+import { EL, ICON, FIGHTERS, ORDER, FUSE, fuseKey, fuseName, DRIPS, GEAR, LVCOST, LVSTEP, RANKS, FEATS, MAST, FUSEPAY, JOBALL } from './data.js';
 import { Game, perks } from './game.js';
 import { View } from './view.js';
 import * as S from './audio.js';
+import * as M from './meta.js';
+import * as N from './online.js';
 import { SCR, fit, pt } from './screen.js';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], KEY='surge.v1';
 const ico=(el,c)=>`<svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="${ICON[el]}" fill="${c||'currentColor'}"/></svg>`;
 const COIN='<svg viewBox="0 0 24 24" class="coin" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#ffc53d" stroke="#1d1426" stroke-width="2.4"/><path d="M13.6 5.6 7.6 13h3.6l-1 5.6 6-7.6h-3.6z" fill="#1d1426"/></svg>';
-const save=Object.assign({v:1,coins:150,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,set:{music:true,sfx:true,vib:true}},(()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||{} }catch(e){ return {} } })());
-const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(save)) }catch(e){} };
-S.vol.music=save.set.music; S.vol.sfx=save.set.sfx;
+const save=M.load((()=>{ try{ return JSON.parse(localStorage.getItem(KEY)) }catch(e){ return null } })());
+const keep=quiet=>{ try{ localStorage.setItem(KEY,JSON.stringify(save)) }catch(e){} if(quiet!==true) N.later(); };
+const volume=()=>{ S.vol.m=save.set.mv; S.vol.s=save.set.sv; S.vol.track=save.set.track; S.setVol(); }; volume();
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), bar=(p,c)=>`<span class="pb"><i style="width:${Math.round(Math.min(1,p)*100)}%${c?';background:'+c:''}"></i></span>`;
 const cv=$('#gl'), hud=$('#hud'), hx=hud.getContext('2d'); let view, G=null, scr='menu', cur=save.cur, tab='drip', res=null, tryDrip=null, DPR=1, paused=false;
 const P2={}; for(const k in ICON) P2[k]=new Path2D(ICON[k]);
 const lvOf=id=>save.lv[id]||1;
 
 /* ---------- menus ---------- */
-function setEl(){ const e=EL[FIGHTERS[cur].el], r=document.documentElement.style; r.setProperty('--el',e.c); r.setProperty('--el2',e.c2); r.setProperty('--eld',e.dark); }
+function setEl(id=cur){ const e=EL[FIGHTERS[id].el], r=document.documentElement.style; r.setProperty('--el',e.c); r.setProperty('--el2',e.c2); r.setProperty('--eld',e.dark); }
 function hero(){ view.hero(cur,tryDrip??save.drip[cur]??0,save.gear); setEl(); }
 function menu(){
   const d=FIGHTERS[cur], own=save.own[cur]; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString());
-  $('#name').textContent=d.name; $('#tag').textContent=d.tag; $('#elm').innerHTML=ico(d.el)+EL[d.el].name+` <i>Level ${lvOf(cur)}</i>`;
+  $('#name').textContent=d.name; $('#tag').textContent=d.tag; $('#elm').innerHTML=ico(d.el)+EL[d.el].name+` <i>Level ${lvOf(cur)}, mastery ${M.mLevel(save.mx[cur])}</i>`;
   $('#bars').innerHTML=['Health','Power','Speed'].map((n,i)=>`<div><span>${n}</span><em style="--v:${d.bars[i]*20}%"></em></div>`).join('');
   $('#moves').innerHTML=[['Tap',d.light],['Hold',d.heavy],['Surge',d.surge]].map(([a,b])=>`<div><span>${a}</span>${b}</div>`).join('');
   $('#desc').textContent=d.desc;
   $('#roster').innerHTML=ORDER.map(id=>{ const f=FIGHTERS[id],e=EL[f.el]; return `<button data-f="${id}" class="${id===cur?'on':''} ${save.own[id]?'':'lock'}" style="--c:${e.c};--cd:${e.dark}" aria-label="${f.name}, ${e.name}${save.own[id]?'':', locked'}"><img src="${pics[id]}" alt=""><u>${save.own[id]?ico(f.el,'#1d1426'):COIN}</u></button>`; }).join('');
+  const rk=M.rankOf(save.rep); $('#chip').innerHTML=`<b>${save.name?esc(save.name):'Add your name'}</b><span style="color:${RANKS[rk].c}">${RANKS[rk].n}</span>${bar(M.rProg(save.rep),RANKS[rk].c)}`; $('#dotG').hidden=!save.games||M.jobs(save).every(j=>j.done)||save.seen===M.day(); $('#dotF').hidden=!N.O.reqs.length;
   const p=$('#play'); p.innerHTML=own?'Fight':`Unlock ${COIN}${d.price}`; p.classList.toggle('poor',!own&&save.coins<d.price);
 }
-function show(s){ scr=s; document.body.dataset.s=s; for(const id of ['menu','shop','result','how','set','pause']) $('#'+id).hidden=!(id===s||(s==='shop'||s==='how'||s==='set')&&id==='menu'&&false); }
+const SCREENS=['menu','shop','result','how','set','pause','goals','crew','acc','drop'];
+function show(s){ scr=s; document.body.dataset.s=s; for(const id of SCREENS) $('#'+id).hidden=id!==s; }
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function buy(cost,fn){ if(save.coins<cost){ S.sfx('no'); toast(`You need ${cost-save.coins} more coins. Play a match to earn some.`); return false; } save.coins-=cost; fn(); keep(); S.sfx('buy'); return true; }
 function shop(){
-  const d=FIGHTERS[cur], own=save.drips[cur]||{0:1}; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString()); $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  const d=FIGHTERS[cur], own=save.own[cur]; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString()); $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   const price=n=>`${COIN}${n}`; let h='';
-  if(tab==='drip') h=`<p class="note">Outfits for ${d.name}. Looks only, no extra power.</p>`+DRIPS[cur].map((o,i)=>{ const c={...o.c}, sw=i?[c.coat,c.trim,c.hair1||c.hat||c.scarf||c.pants]:[EL[d.el].c,EL[d.el].c2,EL[d.el].dark], has=own[i]||!i, on=(save.drip[cur]||0)===i; return `<button class="item ${on?'on':''}" data-d="${i}"><span class="sw">${sw.map(q=>`<i style="background:${q}"></i>`).join('')}</span><b>${o.n}</b><em>${on?'Wearing':has?'Wear':tryDrip===i?'Buy '+price(o.p):price(o.p)}</em></button>`; }).join('');
+  if(tab==='drip'){ const ml=M.mLevel(save.mx[cur]); h=`<p class="note"><b>${d.name} mastery ${ml}</b> ${ml<10?`${save.mx[cur]||0} / ${MAST[ml]}`:'maxed out'} ${bar(M.mProg(save.mx[cur]))}Play as ${d.name} to raise it. Outfits are looks only, no extra power.</p>`+DRIPS[cur].map((o,i)=>{ const c={...o.c}, sw=i?[c.coat,c.trim,c.wing||c.hair1||c.hat||c.scarf||c.pants]:[EL[d.el].c,EL[d.el].c2,EL[d.el].dark], has=M.hasDrip(save,cur,i), on=(save.drip[cur]||0)===i&&tryDrip==null, q=has?null:M.need(save,cur,i); return `<button class="item ${on?'on':tryDrip===i?'try':''}" data-d="${i}"><span class="sw">${sw.map(q=>`<i style="background:${q}"></i>`).join('')}</span><b>${o.n}${q?`<small>${q.t}</small>${bar(q.p)}`:''}</b><em>${on?'Wearing':has?'Wear':q?'<svg viewBox="0 0 24 24" class="ic"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>':tryDrip===i?'Buy '+price(o.p):price(o.p)}</em></button>`; }).join(''); }
   if(tab==='gear') h=`<p class="note">One pair of kicks and one chain. Works on every fighter.</p>`+Object.entries(GEAR).map(([k,o])=>{ const has=save.gears[k], on=save.gear[o.slot]===k; return `<button class="item ${on?'on':''}" data-g="${k}"><span class="gi" style="background:${o.c}"><svg viewBox="0 0 24 24">${o.slot==='kicks'?'<path d="M3 7h5l5 5 7 2c1.500 .5 2 2 2 4H3z" fill="#fff6e8" stroke="#1d1426" stroke-width="1.800" stroke-linejoin="round"/><path d="M3 18h19v2H3z" fill="#1d1426"/>':'<path d="M4 3c0 9 4 11 8 11s8-2 8-11" fill="none" stroke="#1d1426" stroke-width="2.400" stroke-linecap="round"/><path d="m12 12 4 5-4 5-4-5z" fill="#fff6e8" stroke="#1d1426" stroke-width="1.800"/>'}</svg></span><b>${o.n}<small>${o.d}</small></b><em>${on?'On':has?'Put on':price(o.p)}</em></button>`; }).join('');
   if(tab==='lv'){ const l=lvOf(cur), c=LVCOST[l-1]; h=`<p class="note">Each level gives ${d.name} ${LVSTEP*100}% more health and damage. Level 5 is the top.</p><div class="lv">${[1,2,3,4,5].map(i=>`<i class="${i<=l?'f':''}">${i}</i>`).join('')}</div><button class="big" data-lv="1" ${c&&save.own[cur]?'':'disabled'}>${!save.own[cur]?`Unlock ${d.name} first`:c?`Go to level ${l+1} ${price(c)}`:'Top level reached'}</button>`; }
   h+=`<p class="fair"><b>Fair fights</b> Levels and gear add up to a small edge, and every match gives your rivals the same level and as much gear as you.</p>`; $('#items').innerHTML=h;
 }
 function lay(){ // where the fighter stands on screen for each menu
-  const port=SCR.w/SCR.h<.85; if(scr==='shop') return port?{y:-.24}:{x:-.24}; if(scr==='result') return port?{y:-.1}:{x:-.2}; if(scr==='menu') return port?{x:.09,y:-.1}:{x:-.02,y:-.03}; return {}; }
+  const port=SCR.w/SCR.h<.85; if(['shop','goals','crew','acc'].includes(scr)) return port?{y:-.24}:{x:-.24}; if(scr==='result'||scr==='drop') return port?{y:-.1}:{x:-.2}; if(scr==='menu') return port?{x:.09,y:-.1}:{x:-.02,y:-.03}; return {}; }
 
 /* ---------- match ---------- */
-let tips=null, last=0, acc=0, countN=9;
+let tips=null, tal=null, lastDodge=0;
+function count(g,k,a){ const m=g.me; if(!m) return; if(k==='surge'&&a[0]===m) tal.surge++; else if(k==='crate'&&a[1]===m) tal.crates++; else if(k==='hydrant'&&a[1]===m) tal.hyd++; else if(k==='steal'&&a[0]===m) tal.steals++; else if(k==='freeze'&&a[2]===m) tal.frozen++; else if(k==='fuse'&&a[5]===m&&!a[6]){ tal.fus++; if(a[2]!==a[3]) tal.found[fuseKey(a[2],a[3])]=1; } else if(k==='dodge'&&a[0]===m&&m.surging<=0&&g.t-lastDodge>.35){ tal.dodges++; lastDodge=g.t; } }
+let last=0, acc=0, countN=9;
 function fight(){
-  S.start(); if(!save.own[cur]) return; tryDrip=null; view.vib=save.set.vib; G=new Game({me:{id:cur,drip:save.drip[cur]||0,gear:save.gear,lv:lvOf(cur)},skill:save.skill,ev:(k,...a)=>view.event(k,...a)}); view.begin(G); show('fight'); countN=9; acc=0; S.setMode('fight'); res=null; tips=save.games<2?{i:0,t:0}:null; stick.id=atk.id=null; atk.on=false; big('',0); }
+  S.start(); res=null; if(!save.own[cur]) return; tryDrip=null; view.vib=save.set.vib; tal=M.tally(); lastDodge=0; let g=null; g=G=new Game({me:{id:cur,drip:save.drip[cur]||0,gear:save.gear,lv:lvOf(cur)},skill:save.skill,ev:(k,...a)=>{ if(g&&!res) count(g,k,a); view.event(k,...a); }}); view.begin(G); show('fight'); countN=9; acc=0; S.setMode('fight'); tips=save.games<2?{i:0,t:0}:null; stick.id=atk.id=null; atk.on=false; big('',0); }
 function hooks(){
   view.onSurge=f=>{ const e=$('#banner'); $('#banner b').textContent=FIGHTERS[f.id].surge; $('#banner img').src=pics[f.id]; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
   view.onSteal=el=>{ big(`${EL[el].name} stolen`,1.6,EL[el].c,fuseKey(G.me.el,el) in FUSE?`Charged attack is now ${fuseName(G.me.el,el)}`:`Charged attack hits even harder`); if(tips) tips.i=Math.max(tips.i,4); };
   view.onShrink=()=>big('Blackout closing in',1.5,'#d98cff','Stay in the light'); view.onOver=w=>{ if(w===G.me) finish(1,1900); }; }
 let bigT=null; function big(t,d,c='#fff6e8',sub=''){ bigT=d?{t,d,c,sub,a:0}:null; }
-function finish(place,delay){ if(res) return; const me=G.me, win=place===1, coins=PAY[place-1]+me.kos*10+(win&&!save.first?50:0); res={place,kos:me.kos,dealt:Math.round(me.dealt),coins}; if(win) save.first=1; save.games++; save.kos+=me.kos; if(win) save.wins++; if(!save.best||place<save.best) save.best=place; save.coins+=coins;
-  // rivals get sharper when you win and ease off when you go out early
-  save.skill=Math.max(.05,Math.min(1,save.skill+(win?.07:place<=3?.025:place>=6?-.05:-.01))); keep(); const my=G; setTimeout(()=>{ if(G!==my) return; result(); },delay); S.setMode(win?'menu':'menu'); S.sfx(win?'win':'lose'); }
-function result(){ const r=res; view.end(); G=null; hero(); show('result'); const w=r.place===1; $('#rt').textContent=w?'Last one standing':r.place<=3?'So close':'Knocked out'; $('#rp').innerHTML=`${r.place}<sup>${['st','nd','rd'][r.place-1]||'th'}</sup>`; $('#rs').innerHTML=`<div><b>${r.kos}</b>KOs</div><div><b>${r.dealt.toLocaleString()}</b>Damage</div><div><b>+${r.coins}</b>Coins</div>`; const next=ORDER.find(i=>!save.own[i]); $('#rn').textContent=next?save.coins>=FIGHTERS[next].price?`You can unlock ${FIGHTERS[next].name} now.`:`${FIGHTERS[next].price-save.coins} more coins to unlock ${FIGHTERS[next].name}.`:''; }
-function home(){ $('#banner').classList.remove('go'); if(G){ view.end(); G=null; } paused=false; tryDrip=null; hero(); menu(); show('menu'); S.setMode('menu'); }
+function finish(place,delay){ if(res) return; const me=G.me, win=place===1; tal.kos=me.kos; tal.dealt=me.dealt; res=M.award(save,me.id,place,tal); keep(); const my=G; setTimeout(()=>{ if(G!==my) return; view.end(); G=null; $('#banner').classList.remove('go'); const L=res.drips, champ=L.find(d=>DRIPS[d.id][d.i].r&&d.id===cur); queue=L.filter(d=>!DRIPS[d.id][d.i].r); if(champ) queue.push(champ); drop(); N.later(); },delay); S.setMode(win?'win':'menu'); S.sfx(win?'win':'lose'); }
+// earned outfits get their own moment before the results
+let queue=[], got=null;
+function drop(){ got=queue.shift(); if(!got){ result(); return; } const o=DRIPS[got.id][got.i], f=FIGHTERS[got.id], own=save.own[got.id]; view.hero(got.id,got.i,save.gear); setEl(got.id); view.heroMove(); show('drop'); S.duck(); S.sfx('unlock'); if(save.set.vib) try{ navigator.vibrate?.([30,40,30,40,80]) }catch(e){} $('#dn').textContent=o.n; $('#dd').textContent=o.r?'You are a Legend. Every fighter now has this outfit.':`${o.f?FEATS[o.f].n+'! ':''}A new outfit for ${f.name}${own?'':'. Unlock '+f.name+' to wear it'}.`; $('#wear').hidden=!own; $('#skip').textContent=own?'Later':'Nice'; }
+function result(){ const r=res; hero(); show('result'); const w=r.place===1; $('#rt').textContent=w?'Last one standing':r.place<=3?'So close':'Knocked out'; $('#rp').innerHTML=`${r.place}<sup>${['st','nd','rd'][r.place-1]||'th'}</sup>`; $('#rs').innerHTML=`<div><b>${r.kos}</b>KOs</div><div><b>${r.dealt.toLocaleString()}</b>Damage</div><div><b>+${r.coins+r.extra}</b>Coins</div>`;
+  const k=M.rankOf(save.rep), ml=M.mLevel(save.mx[cur]); $('#rg').innerHTML=`<div><span>${RANKS[k].n}</span><em>+${r.rep} rep</em>${bar(M.rProg(save.rep),RANKS[k].c)}</div><div><span>${FIGHTERS[cur].name} mastery ${ml}</span><em>+${r.xp}</em>${bar(M.mProg(save.mx[cur]),'var(--el)')}</div>`;
+  const L=r.notes, q=SCR.h<=520?2:3, m=L.length>q?q-1:q; const next=ORDER.find(i=>!save.own[i]); $('#rn').innerHTML=L.length?L.slice(0,m).map(n=>`<span>${n.t} <b>+${n.c}</b></span>`).join('')+(L.length>m?`<span>and ${L.length-m} more <b>+${L.slice(m).reduce((a,n)=>a+n.c,0)}</b></span>`:''):next?`<span>${save.coins>=FIGHTERS[next].price?`You can unlock ${FIGHTERS[next].name} now`:`${FIGHTERS[next].price-save.coins} more coins to unlock ${FIGHTERS[next].name}`}</span>`:''; if(L.some(n=>n.rank||n.m)) S.sfx('level'); else if(L.length) S.sfx('coin'); }
+
+/* ---------- goals ---------- */
+let gt='jobs';
+function goals(){ $$('#gtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.gt===gt)); let h=''; const row=(t,sub,p,r,done)=>`<div class="goal ${done?'done':''}"><b>${t}${sub?`<small>${sub}</small>`:''}</b><em>${r}</em>${bar(p)}</div>`;
+  if(gt==='jobs'){ const J=M.jobs(save); h=`<p class="note">Three new jobs every day, the same for everyone.</p>`+J.map(j=>row(j.d,`${Math.floor(j.p).toLocaleString()} / ${j.to.toLocaleString()}`,j.p/j.to,j.done?'Done':COIN+j.c,j.done)).join('')+row('Finish all three','',J.filter(j=>j.done).length/3,save.jobs.all?'Done':COIN+JOBALL,save.jobs.all); }
+  if(gt==='feats') h=`<p class="note">Hard to do. Each one unlocks an outfit you can't buy.</p>`+Object.entries(FEATS).map(([k,f])=>{ const p=M.feat(save,k), i=DRIPS[f.id].findIndex(o=>o.f===k); return row(f.n,`${f.d}. ${p} / ${f.to}`,p/f.to,p>=f.to?'Done':DRIPS[f.id][i].n,p>=f.to); }).join('');
+  if(gt==='rank'){ const r=M.rankOf(save.rep); h=`<p class="note">Earn rep by placing high and getting KOs. It never goes down. You have <b>${save.rep.toLocaleString()}</b>.</p>`+RANKS.map((o,i)=>`<div class="goal rk ${i<=r?'done':''}"><i style="background:${o.c}"></i><b>${o.n}<small>${o.at.toLocaleString()} rep${i===6?'. Champion outfit for every fighter':''}</small></b><em>${i<=r?i===r?'You are here':'Done':COIN+o.pay}</em></div>`).join(''); }
+  if(gt==='fuse'){ const n=Object.keys(FUSE).filter(k=>save.fus[k]).length; h=`<p class="note">Steal an element, then land a charged attack to discover its fusion. <b>${n} / 15</b> found. Find them all for ${COIN}${FUSEPAY}.</p><div class="fb">`+Object.entries(FUSE).map(([k,o])=>`<div class="${save.fus[k]?'f':''}">${k.split('+').map(e=>ico(e,save.fus[k]?EL[e].c:'#8d7a80')).join('')}<b>${save.fus[k]?o.n:'???'}</b></div>`).join('')+'</div>'; }
+  $('#gitems').innerHTML=h; }
+
+/* ---------- friends ---------- */
+let pick=null, armed='', armT=0; const arm=k=>{ if(armed===k&&Date.now()-armT<4000){ armed=''; return true; } armed=k; armT=Date.now(); return false; };
+const NOTLIVE='Usernames, sign-in and friends switch on when the game is on the real website. Everything else works here, and your progress saves on this device.';
+function crew(state){ const F=N.O, el=$('#citems'); $('#cbtns').hidden=!N.CAN; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString()); let h='';
+  if(!N.CAN) h=`<p class="note">${NOTLIVE}</p>`; else if(!save.name) h='<p class="note">Pick a username first, so your friends can find you.</p><button class="big" data-a="name">Pick a username</button>'; else if(!F.list) h=`<p class="note">${state||'Loading friends...'}</p>`;
+  else { h=F.reqs.map(q=>`<div class="fr rq"><b>${esc(q.n)}<small>wants to be friends</small></b><button data-a="yes" data-id="${esc(q.id)}">Accept</button><button data-a="no" data-id="${esc(q.id)}">No</button></div>`).join(''); const all=[{id:'me',n:save.name,r:save.rep,w:save.wins,k:save.kos,c:save.cur,d:save.drip[save.cur]||0},...F.list].sort((a,b)=>b.r-a.r);
+    h+=all.map((f,i)=>{ const c=FIGHTERS[f.c]?f.c:'cinder'; return `<button class="fr ${f.id==='me'?'me':''} ${pick===f.id?'on':''}" data-a="see" data-id="${esc(f.id)}"><u>${i+1}</u><img src="${pics[c]}" alt="" style="background:${EL[FIGHTERS[c].el].c}"><b>${esc(f.n)}<small>${RANKS[M.rankOf(f.r)].n}, ${(+f.w||0).toLocaleString()} wins, ${(+f.k||0).toLocaleString()} KOs</small></b><em>${(+f.r||0).toLocaleString()}<small>rep</small></em></button>${pick===f.id&&f.id!=='me'?`<button class="rm" data-a="rm" data-id="${esc(f.id)}">${armed==='rm'+f.id?'Tap again to remove':'Remove friend'}</button>`:''}`; }).join(''); if(!F.list.length) h+='<p class="note">No friends yet. Add someone by username, or share your link.</p>'; const w=Object.values(save.sent||{}); if(w.length) h+=`<p class="note">Waiting for: ${w.map(esc).join(', ')}</p>`; }
+  el.innerHTML=h; }
+async function openCrew(){ pick=null; show('crew'); crew(); if(N.CAN&&save.name) try{ await N.friends(); }catch(e){ if(scr==='crew') crew(N.why(e)+'.'); } }
+
+/* ---------- account ---------- */
+function account(){ const on=N.signedIn(), u=N.O.user; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString()); $('#anote').textContent=!N.CAN?NOTLIVE:on?`Signed in${u.email?' as '+u.email:''}. Your progress is saved online.`:'You are playing as a guest. Sign in to keep your progress if you change phones.'; $('#aname').textContent=save.name||'No username yet'; $('#anm').textContent=save.name?'Change':'Pick one'; $('#anm').hidden=!N.CAN; $('#guest').hidden=!N.CAN||on; $('#member').hidden=!N.CAN||!on; $('#del').hidden=!N.CAN||!(on||save.name); $('#del').textContent=armed==='del'?'Tap again to delete everything forever':'Delete my account and progress'; }
+function openAcc(){ armed=''; show('acc'); account(); if(N.CAN) N.init().catch(()=>{}); } // loads early so the Google window can open right on the tap
+// typing happens in an upright sheet, so the keyboard and the text always face the same way
+let askGo=null; function ask({title,note='',f,ok,go}){ $('#askT').textContent=title; $('#askN').textContent=note; $('#askF').innerHTML=f.map(o=>`<label>${o.l}<input name="${o.k}" type="${o.t||'text'}" value="${esc(o.v||'')}" autocomplete="${o.ac||'off'}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${o.max||120}"></label>`).join('')+(save.age?'':'<label class="ck"><input type="checkbox" name="age">I am 13 or older</label>'); $('#askE').textContent=''; $('#askOk').textContent=ok; askGo=go; $('#ask').hidden=false; $('#ask input').focus(); }
+function unask(){ document.activeElement?.blur?.(); $('#ask').hidden=true; askGo=null; setTimeout(resize,350); resize(); }
+$('#ask').addEventListener('submit',async e=>{ e.preventDefault(); const F=e.target, v=Object.fromEntries(new FormData(F)), go=askGo, b=$('#askOk'), t=b.textContent; if(b.disabled||!go) return; if(!save.age){ if(!v.age){ $('#askE').textContent='Accounts are for players 13 and older'; return; } save.age=1; keep(true); } b.disabled=true; b.textContent='One sec...'; $('#askE').textContent=''; try{ await go(v); if(askGo===go) unask(); S.sfx('ping'); }catch(x){ console.warn(x?.code||x?.message); $('#askE').textContent=N.why(x); S.sfx('no'); } b.disabled=false; b.textContent=t; });
+const refresh=()=>{ if(G) return; if(!FIGHTERS[cur]||cur!==save.cur&&save.own[save.cur]&&scr!=='menu') cur=save.cur; if(scr==='menu'){ hero(); menu(); } else if(scr==='crew') crew(); else if(scr==='acc') account(); };
+const askName=then=>ask({title:save.name?'Change username':'Pick a username',note:"Friends can see it. Don't use your real name.",f:[{k:'n',l:'Username',v:save.name,max:16}],ok:'Save',go:async v=>{ await N.setName(v.n.trim()); toast(`You are now ${save.name}`); then?.(); }});
+const askAdd=v=>ask({title:'Add a friend',f:[{k:'n',l:'Their username',v,max:16}],ok:'Send',go:async v=>{ const r=await N.add(v.n.trim()); toast(r==='friends'?`You and ${v.n.trim()} are friends`:`Request sent to ${v.n.trim()}`); crew(); }});
+const askEmail=(title,ok,ac,fn)=>ask({title,f:[{k:'em',l:'Email',t:'email',ac:'email'},{k:'pw',l:'Password',t:'password',ac}],ok,go:v=>fn(v.em.trim(),v.pw)});
+const ACT={ name:()=>askName(()=>{ if(scr==='crew') openCrew(); }), add:()=>save.name?askAdd(''):ACT.name(),
+  link:async()=>{ if(!save.name) return ACT.name(); const url=`https://playflingup.com/surge/?add=${save.name}`; try{ if(navigator.share) await navigator.share({title:'Street Surge',text:`Add me on Street Surge. I'm ${save.name}`,url}); else{ await navigator.clipboard.writeText(url); toast('Link copied. Send it to a friend.'); } }catch(e){ if(e?.name!=='AbortError') toast(`Tell your friends to add ${save.name}`); } },
+  see:id=>{ pick=pick===id?null:id; const f=id==='me'?{c:save.cur,d:save.drip[save.cur]||0}:N.O.list.find(x=>x.id===id); if(pick&&f&&FIGHTERS[f.c]){ view.hero(f.c,DRIPS[f.c][f.d]?f.d:0,id==='me'?save.gear:{}); setEl(f.c); view.heroMove(); } else hero(); crew(); },
+  yes:async id=>{ const q=N.O.reqs.find(x=>x.id===id); await N.accept(id); S.sfx('ping'); toast(`You and ${q?.n||'they'} are friends`); }, no:id=>N.decline(id), rm:async id=>{ if(arm('rm'+id)){ await N.remove(id); pick=null; hero(); toast('Friend removed'); } crew(); },
+  google:async()=>{ if(!save.age) return ask({title:'Before you sign in',f:[],ok:'Continue',go:async()=>{ toast('Now tap Google again'); }}); const r=await N.google(); toast(r==='old'?'Signed in. Your progress is combined.':'Your progress is saved to your Google account.'); refresh(); },
+  make:()=>askEmail('Make an account','Create','new-password',async(a,b)=>{ await N.emailNew(a,b); toast('Account made. Your progress is saved.'); }), sign:()=>askEmail('Sign in','Sign in','current-password',async(a,b)=>{ await N.emailIn(a,b); toast('Signed in. Your progress is combined.'); }),
+  forgot:()=>ask({title:'Reset password',note:'The email comes from fling-up, our other game.',f:[{k:'em',l:'Email',t:'email',ac:'email'}],ok:'Send link',go:async v=>{ await N.forgot(v.em.trim()); toast('If that email has an account, a reset link is on its way'); }}),
+  out:async()=>{ await N.signOut(); location.reload(); }, del:async()=>{ if(!arm('del')){ account(); return; } toast('Deleting...'); await N.wipe(); location.reload(); } };
+
+function home(){ $('#banner').classList.remove('go'); queue=[]; pick=null; S.preview(null); if(G){ view.end(); G=null; } paused=false; tryDrip=null; hero(); menu(); show('menu'); S.setMode('menu'); }
 
 /* ---------- controls ---------- */
 const stick={id:null,x:0,y:0,dx:0,dy:0}, atk={id:null,on:false,man:false,x:0,y:0,dx:0,dy:0}, keys={}, mouse={x:0,y:0}; let touch=matchMedia('(pointer:coarse)').matches;
@@ -117,21 +167,26 @@ function loop(now){ requestAnimationFrame(loop); const raw=Math.min(.1,(now-last
     const k=view.scale(real), dt=real*k; if(G.me.alive) input(); acc=Math.min(acc+dt,.1); while(acc>=STEP){ G.mark(); G.step(STEP); acc-=STEP; } G.blend=acc/STEP; if(!G.me.alive&&!res) finish(G.me.place,2100); if(G.ring.r<12) S.setMode('final'); view.frame(dt,real,{on:atk.on,man:atk.man}); drawHud(real); }
   else { hx.setTransform(1,0,0,1,0,0); if(hud.dirty!==0){ hx.clearRect(0,0,hud.width,hud.height); } view.menu(real,{...lay(),dance:scr==='result'&&res&&res.place===1,spin:spin.v}); if(!spin.id) spin.v*=Math.exp(-2*real); } }
 const spin={v:0,id:null}; hud.addEventListener('pointerdown',e=>{ if(G) return; S.start(); spin.id=e.pointerId; spin.x=pt(e).x; spin.m=0; }); hud.addEventListener('pointermove',e=>{ if(!G&&e.pointerId===spin.id){ spin.v+=(pt(e).x-spin.x)*.012; spin.m+=Math.abs(pt(e).x-spin.x); spin.x=pt(e).x; } }); addEventListener('pointerup',e=>{ if(e.pointerId===spin.id){ if(!G&&spin.m<8) view.heroMove(); spin.id=null; } });
-function resize(){ fit(); safe=SCR.safe; DPR=Math.min(2,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); }
+function resize(){ if(!view) return; fit(); safe=SCR.safe; DPR=Math.min(2,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); }
 let pics={};
 document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.start(); const d=b.dataset;
   if(d.f){ cur=d.f; tryDrip=null; if(save.own[cur]){ save.cur=cur; keep(); } S.sfx('tap'); hero(); menu(); }
   else if(b.id==='play'){ const f=FIGHTERS[cur]; if(save.own[cur]) fight(); else if(buy(f.price,()=>{ save.own[cur]=1; save.cur=cur; })){ toast(`${f.name} joined your crew`); view.heroMove(); menu(); } }
-  else if(b.id==='again') fight(); else if(d.go){ S.sfx('tap'); if(d.go==='menu') home(); else if(d.go==='shop'){ tab='drip'; shop(); show('shop'); } else { if(d.go==='set') sets(); show(d.go); } }
+  else if(b.id==='again') fight(); else if(d.a){ S.sfx('tap'); if(d.busy) return; b.dataset.busy=1; Promise.resolve().then(()=>ACT[d.a](d.id)).catch(x=>{ console.warn(x?.code||x?.message); const m=N.why(x); if(m) toast(m); }).finally(()=>delete b.dataset.busy); }
+  else if(d.go){ S.sfx(d.go==='menu'?'back':'open'); if(d.go==='menu') home(); else if(d.go==='shop'){ tab='drip'; shop(); show('shop'); } else if(d.go==='goals'){ gt='jobs'; save.seen=M.day(); keep(true); goals(); show('goals'); } else if(d.go==='crew') openCrew(); else if(d.go==='acc') openAcc(); else { if(d.go==='set') sets(); show(d.go); } }
+  else if(d.gt){ gt=d.gt; S.sfx('tap'); goals(); $('#gitems').scrollTop=0; }
+  else if(b.id==='wear'){ cur=save.cur=got.id; save.drip[cur]=got.i; keep(); S.sfx('wear'); drop(); } else if(b.id==='skip'){ S.sfx('tap'); drop(); } else if(b.id==='askX') unask();
   else if(b.id==='resume') pause(false); else if(b.id==='quit') home();
   else if(d.t){ tab=d.t; tryDrip=null; hero(); S.sfx('tap'); shop(); }
-  else if(d.d!=null){ const i=+d.d, own=save.drips[cur]||(save.drips[cur]={0:1}); if(own[i]||!i){ save.drip[cur]=i; tryDrip=null; keep(); S.sfx('tap'); } else if(!save.own[cur]){ tryDrip=i; toast(`Unlock ${FIGHTERS[cur].name} to buy this`); } else if(tryDrip!==i){ tryDrip=i; S.sfx('tap'); } else buy(DRIPS[cur][i].p,()=>{ own[i]=1; save.drip[cur]=i; tryDrip=null; }); hero(); shop(); }
+  else if(d.d!=null){ const i=+d.d, o=DRIPS[cur][i], own=save.drips[cur]||(save.drips[cur]={0:1}); if(M.hasDrip(save,cur,i)){ save.drip[cur]=i; tryDrip=null; keep(); S.sfx('wear'); } else if(!o.p){ tryDrip=i; S.sfx('tap'); toast(o.r?`Reach the rank ${RANKS[o.r].n} to earn this`:o.m?`Get ${FIGHTERS[cur].name} to mastery ${o.m} to earn this`:`${FEATS[o.f].d} to earn this`); } else if(!save.own[cur]){ tryDrip=i; toast(`Unlock ${FIGHTERS[cur].name} to buy this`); } else if(tryDrip!==i){ tryDrip=i; S.sfx('tap'); } else buy(o.p,()=>{ own[i]=1; save.drip[cur]=i; tryDrip=null; }); hero(); const y=$('#items').scrollTop; shop(); $('#items').scrollTop=y; }
   else if(d.g){ const g=GEAR[d.g]; if(save.gears[d.g]){ save.gear[g.slot]=save.gear[g.slot]===d.g?null:d.g; keep(); S.sfx('tap'); } else buy(g.p,()=>{ save.gears[d.g]=1; save.gear[g.slot]=d.g; }); hero(); shop(); }
   else if(d.lv){ const l=lvOf(cur); if(LVCOST[l-1]&&buy(LVCOST[l-1],()=>save.lv[cur]=l+1)){ view.heroMove(); } shop(); }
-  else if(d.s){ save.set[d.s]=!save.set[d.s]; S.vol.music=save.set.music; S.vol.sfx=save.set.sfx; S.setVol(); keep(); sets(); S.sfx('tap'); } });
-function sets(){ for(const b of $$('#set [data-s]')) b.setAttribute('aria-checked',!!save.set[b.dataset.s]); }
+  else if(d.s){ save.set[d.s]=!save.set[d.s]; keep(true); sets(); S.sfx('tap'); }
+  else if(d.v){ const k=d.v.slice(0,2); save.set[k]=Math.max(0,Math.min(5,save.set[k]+(d.v[2]==='+'?1:-1))); volume(); keep(true); sets(); S.sfx('coin'); }
+  else if(d.tr){ save.set.track=d.tr; volume(); keep(true); sets(); S.sfx('tap'); S.preview(d.tr==='mix'?null:d.tr); } });
+function sets(){ for(const b of $$('#set [data-s]')) b.setAttribute('aria-checked',!!save.set[b.dataset.s]); for(const k of ['mv','sv']) $('#'+k).innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=save.set[k]?'f':''}"></i>`).join(''); $('#tracks').innerHTML=['mix',...S.JUKE].map(k=>`<button data-tr="${k}" aria-pressed="${save.set.track===k}">${S.trackName(k)}</button>`).join(''); }
 hud.addEventListener('pointerdown',e=>{ if(scr==='fight'&&pt(e).x<54+safe.l&&pt(e).y<54+safe.t){ stick.id=null; stick.dx=stick.dy=0; pause(true); } });
-addEventListener('resize',resize); document.addEventListener('visibilitychange',()=>{ S.hide(document.hidden); if(document.hidden&&G) pause(true); }); for(const n of ['gesturestart','dblclick']) document.addEventListener(n,e=>e.preventDefault());
+addEventListener('resize',()=>{ if($('#ask').hidden) resize(); }); addEventListener('pagehide',()=>N.leaving()); document.addEventListener('visibilitychange',()=>{ S.hide(document.hidden); if(document.hidden) N.leaving(); if(document.hidden&&G) pause(true); }); for(const n of ['gesturestart','dblclick']) document.addEventListener(n,e=>e.preventDefault());
 async function boot(){ try{ await Promise.race([Promise.all([document.fonts.load('40px Bungee'),document.fonts.load('700 20px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){}
-  fit(); try{ view=new View(cv); }catch(e){ $('#load').textContent='This browser cannot show 3D graphics. Try Safari or Chrome.'; throw e; } hooks(); resize(); pics=view.portraits(ORDER); hero(); menu(); show('menu'); $('#load').remove(); requestAnimationFrame(loop); window.SURGE={ get G(){return G}, view, fight, save, get scr(){return scr}, atk, home }; window.done=1; }
+  fit(); try{ view=new View(cv); }catch(e){ $('#load').textContent='This browser cannot show 3D graphics. Try Safari or Chrome.'; throw e; } hooks(); resize(); pics=view.portraits(ORDER); hero(); menu(); show('menu'); $('#load').remove(); requestAnimationFrame(loop); N.setup(save,keep,refresh); const add=new URLSearchParams(location.search).get('add'); if(add){ history.replaceState(null,'',location.pathname+(/[?&]emu\b/.test(location.search)?'?emu':'')); if(N.CAN&&!N.nameErr(add)) openCrew().then(()=>save.name?askAdd(add):askName(()=>setTimeout(()=>{ openCrew(); askAdd(add); },50))); } window.SURGE={ get G(){return G}, view, fight, save, get scr(){return scr}, atk, home, finish, get tal(){return tal}, N }; window.done=1; }
 boot();

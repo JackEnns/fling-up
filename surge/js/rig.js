@@ -89,7 +89,7 @@ const BONES = [ // name, parent, x,y,z
   ['root',-1,0,0,0],['hips',0,0,.75,0],['spine',1,0,.06,0],['head',2,0,.56,0],
   ['armL',2,.36,.44,0],['foreL',4,0,-.27,0],['armR',2,-.36,.44,0],['foreR',6,0,-.27,0],
   ['legL',1,.17,-.02,0],['shinL',8,0,-.34,0],['legR',1,-.17,-.02,0],['shinR',10,0,-.34,0],
-  ['hair',3,0,.5,0],['t1',2,0,.46,-.2],['t2',13,0,-.05,-.32],['t3',14,0,-.03,-.34]];
+  ['hair',3,0,.5,0],['t1',2,0,.46,-.2],['t2',13,0,-.05,-.32],['t3',14,0,-.03,-.34],['wL',2,.13,.36,-.25],['wR',2,-.13,.36,-.25]];
 const BI = Object.fromEntries(BONES.map((b,i)=>[b[0],i]));
 const BW = []; BONES.forEach((b,i)=>{ const p=b[1]<0?[0,0,0]:BW[b[1]]; BW[i]=[p[0]+b[2],p[1]+b[3],p[2]+b[4]]; });
 
@@ -238,21 +238,48 @@ const MAKE = {
   },
 };
 
+// Extras that come with earned outfits
+const TOP={cinder:.24,rip:.34,jolt:.26,slab:.3,nix:.33,zeph:.38};
+const ACC = {
+  horns(a,c){ for(const s of [1,-1]){ a('head',G.cone(.12,.34),'#2a1520',s*.31,.66,.12,{rz:-s*.55,c2:'#ffc23e'}); a('head',G.cone(.075,.26),'#ffc23e',s*.44,.86,.12,{rz:s*.35,g:.4}); } },
+  tail(a,c){ for(let i=0;i<6;i++) a('hips',G.sph(.075-.005*i),c.skin,Math.sin(i*.7)*.09,-.02-.04*i+.018*i*i,-.24-i*.1,{s:.12*i,o:.7}); a('hips',G.gem(.14),c.trim,.0,.43,-.88,{s:.7,sy:1.3,g:.5}); },
+  halo(a,c,id){ a('hair',G.tor(.3,.042),c.wing2,0,TOP[id]+(id==='cinder'||id==='jolt'?.78:.5),-.05,{rx:1.45,g:1,o:.4}); },
+  wings(a,c,id){ const w=id==='slab'?1.12:1; for(const [b,s] of [['wL',1],['wR',-1]]) for(let i=0;i<5;i++){ const an=.35+i*.42, L=(.62-.07*i)*w; a(b,G.gem(1),i%2?c.wing2:c.wing,s*Math.sin(an)*L*.95,Math.cos(an)*L*.95,-.05-.02*i,{sx:.105,sy:L*.8,sz:.05,rz:-s*an,g:.92,o:.8}); } },
+  crown(a,c,id){ const y=TOP[id], r=id==='cinder'||id==='jolt'?.4:.33; a('hair',G.cyl(r,r*.94,.15,18),'#ffc53d',0,y,-.02,{g:.25}); for(let i=0;i<7;i++){ const t=i*.8976; a('hair',G.cone(.085,.24,4),'#ffd66b',Math.sin(t)*r*.92,y+.17,Math.cos(t)*r*.92-.02,{g:.3}); a('hair',G.sph(.04),i%2?'#ff4d6d':'#5ff4ff',Math.sin(t)*r,y,Math.cos(t)*r-.02,{g:.8,o:.3}); } },
+  cape(a,c){ a('spine',G.tor(.26,.05),c.cape2,0,.48,.0,{rx:1.4,sx:1.15}); a('t1',G.box(.62,.05,.4,.02),c.cape,0,0,-.14,{rx:.1}); a('t2',G.box(.72,.05,.42,.02),c.cape,0,0,-.17,{rx:.06}); a('t3',G.box(.8,.05,.3,.02),c.cape,0,0,-.13); a('t3',G.box(.82,.06,.09,.02),c.cape2,0,0,-.3); },
+  shades(a,c){ a('head',G.box(.62,.04,.06,.02),'#1d1426',0,.35,.39,{o:0}); for(const s of [1,-1]){ a('head',G.box(.27,.17,.07,.05),'#1d1426',s*.165,.28,.4,{o:.5}); a('head',G.box(.08,.03,.02,.01),'#ff8a5a',s*.165+.05,.32,.44,{rz:.5,g:1,o:0}); } },
+  pipes(a,c){ for(const s of [1,-1]){ a('spine',G.cyl(.075,.075,.62),c.trim,s*.2,.38,-.3,{rx:-.25,rz:-s*.3}); a('spine',G.cyl(.1,.085,.1),'#1d1426',s*.3,.69,-.38,{rx:-.25,rz:-s*.3}); a('spine',G.cone(.09,.3),'#ff7a12',s*.35,.86,-.42,{rx:-.25,rz:-s*.3,c2:'#ffe04a',g:1,s:1.2,sTop:1}); } },
+  fin(a,c){ a('hair',G.cone(.24,.52,4),c.coat,0,.5,-.08,{sx:.35,rx:-.45}); a('spine',G.cone(.24,.5,4),c.coat,0,.38,-.36,{sx:.3,rx:-1.1}); },
+  teeth(a,c){ for(let i=0;i<7;i++){ const t=-.9+i*.3; a('hair',G.cone(.055,.13,4),'#ffffff',Math.sin(t)*.53,.0,Math.cos(t)*.53,{rx:3.1416,o:.5}); } for(const s of [1,-1]) a('hair',G.sph(.055),'#1d1426',s*.27,.24,.23,{o:0}); },
+  tank(a,c){ for(const s of [1,-1]){ a('spine',G.cap(.13,.34),c.tank,s*.15,.26,-.33); a('spine',G.cyl(.05,.05,.1),'#1d1426',s*.15,.58,-.33); a('spine',G.tor(.13,.022),'#1d1426',s*.15,.3,-.33,{rx:1.57,o:0}); } },
+  antenna(a,c){ for(const s of [1,-1]){ a('hair',G.cyl(.022,.03,.5),'#3b4358',s*.3,.38,0,{rz:-s*.25}); a('hair',G.sph(.075),c.glow,s*.365,.64,0,{g:1,o:.5}); a('head',G.cyl(.13,.13,.1),'#3b4358',s*.42,.3,0,{rz:1.5708}); } },
+  core(a,c){ a('spine',G.cyl(.15,.15,.07),'#1d1426',0,.24,.235,{rx:1.5708}); a('spine',G.cyl(.105,.105,.09),c.glow,0,.24,.24,{rx:1.5708,g:1,o:0}); },
+  cans(a,c){ a('head',G.tor(.46,.04,3.1416),'#0e1a16',0,.32,-.02); for(const s of [1,-1]){ a('head',G.cyl(.17,.17,.13),'#0e1a16',s*.45,.29,-.02,{rz:1.5708}); a('head',G.tor(.1,.025),c.glow,s*.525,.29,-.02,{ry:1.5708,g:1,o:0}); } },
+  spikes(a,c){ for(const [x,y,z,r,rx,rz] of [[.42,.6,-.05,.13,0,-.5],[-.42,.6,-.05,.13,0,.5],[.2,.62,-.26,.12,-.5,-.2],[-.2,.62,-.26,.12,-.5,.2],[0,.36,-.36,.13,-1.1,0]]) a('spine',G.cone(r,.38,5),c.rock,x,y,z,{rx,rz,c2:c.spike,g:.55}); },
+  cone(a,c,id){ a('hair',G.box(.72,.07,.72,.03),'#ff7a1f',0,.33,-.02); a('hair',G.cyl(.05,.28,.62),'#ff7a1f',0,.66,-.02); a('hair',G.cyl(.135,.195,.15),'#ffffff',0,.7,-.02,{o:.3}); },
+  scarf(a,c){ a('spine',G.tor(.27,.1),c.scarf,0,.52,.02,{rx:1.42}); a('t1',G.box(.22,.07,.36,.03),c.scarf,0,0,-.15,{rx:.1}); a('t2',G.box(.24,.065,.37,.03),c.scarf2,0,0,-.16,{rx:.08}); a('t3',G.box(.26,.06,.28,.03),c.scarf,0,0,-.12); },
+  muffs(a,c){ a('head',G.tor(.44,.035,3.1416),c.trim,0,.3,.0); for(const s of [1,-1]) a('head',G.sph(.16),'#ffffff',s*.43,.27,0,{sx:.7}); },
+  ears(a,c){ for(const s of [1,-1]){ a('head',G.cone(.17,.42,4),c.coat,s*.27,.88,-.02,{rz:-s*.25,sz:.6}); a('head',G.cone(.09,.26,4),c.coat2,s*.27,.85,.05,{rz:-s*.25,sz:.4,o:0}); } },
+  brush(a,c){ for(let i=0;i<5;i++) a('hips',G.sph([.1,.15,.19,.17,.11][i]),i>3?c.coat2:c.coat,0,.03+i*i*.035,-.27-i*.15,{s:.14*i}); },
+  blades(a,c){ for(const s of [1,-1]){ a('spine',G.box(.07,.95,.05,.02),'#e9e4f2',s*.06,.36,-.3-s*.03,{rz:s*.75}); a('spine',G.box(.09,.3,.08,.03),c.trim,-s*.36,.76,-.3-s*.03,{rz:s*.75}); a('spine',G.box(.2,.05,.1,.02),'#ffc53d',-s*.25,.65,-.3-s*.03,{rz:s*.75}); } },
+};
+
 const geoCache = {};
 export class Rig {
   constructor(id, drip=0, gear={}, hi=false) {
     const def=FIGHTERS[id]; this.id=id; this.def=def;
-    const c={...BASE[id],...(DRIPS[id][drip]?.c||{})}, key=id+drip+(gear.kicks||'')+(gear.chain||'')+hi;
-    if(!geoCache[key]){ Q.hi=hi; const b=new Builder();
+    const skin=this.skin=DRIPS[id][drip]||DRIPS[id][0], c={...BASE[id],...(skin.c||{})}, key=id+drip+(gear.kicks||'')+(gear.chain||'')+hi;
+    if(!geoCache[key]){ const old=Object.keys(geoCache); if(old.length>20) for(const k of old) if(!geoCache[k].used){ geoCache[k].line.dispose(); geoCache[k].dispose(); delete geoCache[k]; } Q.hi=hi; const b=new Builder();
       const a=(bone,geo,slot,x,y,z,o={})=>{ const i=BI[bone], w=BW[i]; b.add(geo,c[slot]||slot,x,y,z,o,i,w[0],w[1],w[2]); };
       MAKE[id](a,c,{kick:gear.kicks&&GEAR[gear.kicks].c});
+      for(const k of skin.x||[]) ACC[k](a,c,id);
       if(gear.chain) chain(a,GEAR[gear.chain].c); else if(id==='jolt'||id==='slab') chain(a,'#ffd66b');
       geoCache[key]=b.merge(); Q.hi=false; }
-    const g=geoCache[key];
+    const g=this.geo=geoCache[key]; g.used=(g.used||0)+1;
     this.g=new T.Group(); this.b={}; const bones=BONES.map(([n,p,x,y,z])=>{const o=new T.Bone(); o.position.set(x,y,z); this.b[n]=o; return o;});
     BONES.forEach(([n,p],i)=>p>=0&&bones[p].add(bones[i])); this.g.add(bones[0]); this.g.updateMatrixWorld(true);
     const sk=new T.Skeleton(bones);
-    this.mat=toon(EL[def.el].c,.55); this.omat=outline(.026);
+    this.mat=toon(EL[def.el].c,.55); this.omat=outline(skin.line?.034:.026,skin.line);
     this.mesh=new T.SkinnedMesh(g,this.mat); this.line=new T.SkinnedMesh(g.line,this.omat);
     for(const m of [this.mesh,this.line]){ m.frustumCulled=false; this.g.add(m); m.bind(sk,new T.Matrix4()); }
     // coloured silhouette, drawn only where something hides the fighter (depth test 6 = "behind")
@@ -260,7 +287,7 @@ export class Rig {
     this.mesh.castShadow=true; this.sk=sk;
     this.b.head.scale.setScalar(.9); this.g.scale.setScalar(def.big); this.p={}; this.phase=Math.random()*6; this.anim=null; this.t=Math.random()*9; this.sw=[0,0,0]; this.side=1; this.lag=new T.Vector3();
   }
-  dispose(){ this.mat.dispose(); this.omat.dispose(); this.xmat.dispose(); this.sk.dispose(); this.g.removeFromParent(); }
+  dispose(){ if(this.geo){ this.geo.used--; this.geo=null; } this.mat.dispose(); this.omat.dispose(); this.xmat.dispose(); this.sk.dispose(); this.g.removeFromParent(); }
   play(name,dur,o={}){ this.anim={name,dur,t:0,...o}; if(name==='light') this.side*=-1; }
   hand(v,right=true){ this.b[right?'foreR':'foreL'].getWorldPosition(v); return v; }
   // s: {spd (0-1), back (-1..1 facing vs travel), charge 0-1, dash, stun, frozen, ko, dance}
@@ -345,6 +372,7 @@ export class Rig {
     // hair and scarf lag behind the motion
     const tx=v*.55+(s.dash?.5:0), sw=this.sw; for(let i=0;i<3;i++) sw[i]+=((i?sw[i-1]:tx)-sw[i])*(1-Math.exp(-9*dt));
     b.hair.rotation.x=-sw[1]*.28+Math.sin(t*3)*.02; b.hair.rotation.z=Math.sin(t*2.3)*.025;
-    b.t1.rotation.set(-1.0+sw[0]*1.5+Math.sin(t*5)*.1,Math.sin(t*3.1)*.2,0); b.t2.rotation.set(-.3+sw[1]*.45+Math.sin(t*5-1)*.22,Math.sin(t*3.1-1)*.3,0); b.t3.rotation.set(-.1+Math.sin(t*5-2)*.35,Math.sin(t*3.1-2)*.4,0);
+    { const fl=Math.sin(t*(v>.3?11:3.4))*(v>.3?.3:.16)+(s.dash?.5:0); b.wL.rotation.set(.1,-.42-fl,0); b.wR.rotation.set(.1,.42+fl,0); }
+    const cp=(this.skin.x||[]).includes('cape'); b.t1.rotation.set((cp?-1.42+sw[0]*.95:-1.0+sw[0]*1.5)+Math.sin(t*5)*.1,Math.sin(t*3.1)*.2,0); b.t2.rotation.set((cp?-.08-sw[1]*.3:-.3+sw[1]*.45)+Math.sin(t*5-1)*(cp?.1:.22),Math.sin(t*3.1-1)*.3,0); b.t3.rotation.set(-.1+Math.sin(t*5-2)*.35,Math.sin(t*3.1-2)*.4,0);
   }
 }

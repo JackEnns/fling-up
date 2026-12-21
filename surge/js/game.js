@@ -18,7 +18,7 @@ export class Game {
       const d=FIGHTERS[o.id], bot=!(me&&i===0), a=off+i*PI2/list.length;
       // fair match: bots get the same level and the same number of gear pieces as you
       const lv=bot?(me?.lv||1):o.lv||1, gear=bot?this.botGear(me?.gear):o.gear||{}, p=perks(lv,gear), hp=Math.round(d.hp*2*(1+p.hp));
-      const f={ i, id:o.id, d, el:d.el, bot, name:bot?names[i%names.length]:'You', drip:bot?(R()<.3?1:0):o.drip||0, gear, p, x:Math.cos(a)*18.5, z:Math.sin(a)*18.5, vx:0, vz:0, kx:0, kz:0, face:0, hp, max:hp, r:.55, spd:d.spd*(1+p.spd),
+      const f={ i, id:o.id, d, el:d.el, bot, name:bot?names[i%names.length]:'You', drip:bot?(R()<.42?1+(R()*7|0):0):o.drip||0, gear, p, x:Math.cos(a)*18.5, z:Math.sin(a)*18.5, vx:0, vz:0, kx:0, kz:0, face:0, hp, max:hp, r:.55, spd:d.spd*(1+p.spd),
         charge:0, cd:0, dash:0, dashCd:0, inv:0, surge:0, surging:0, stun:0, freeze:0, slow:0, slowBy:1, mark:null, reactCd:0, stolen:null, calm:0, alive:true, kos:0, dealt:0, place:0, by:null, slip:0, seq:0,
         inp:{mx:0,mz:0,aim:0,hold:false,fire:false,dash:false,surge:false}, ai:{t:0,tg:null,str:R()<.5?1:-1,heavy:false,wait:0,seen:new Set(),err:0,gx:0,gz:0,sk:clamp(skill+(R()-.5)*.25,.05,1)} };
       this.map.push(f,.6); f.face=Math.atan2(-f.x,-f.z); f.inp.aim=f.face; this.f.push(f);
@@ -120,12 +120,12 @@ export class Game {
   hit(f,d,src,el,o={}){
     if(!f.alive) return false; if(f.inv>0){ this.ev('dodge',f); return false; }
     if(f.freeze>0&&o.heavy){ d*=1.25; f.freeze=0; this.ev('shatter',f); }
-    if(o.kb){ f.kx+=(o.dx||0)*o.kb; f.kz+=(o.dz||0)*o.kb; } if(o.stun) f.stun=Math.max(f.stun,o.stun); if(o.freeze) this.chill(f,o.freeze); if(o.slow){ f.slow=Math.max(f.slow>0?f.slow:0,o.slow); f.slowBy=.6; }
+    if(o.kb){ f.kx+=(o.dx||0)*o.kb; f.kz+=(o.dz||0)*o.kb; } if(o.stun) f.stun=Math.max(f.stun,o.stun); if(o.freeze) this.chill(f,o.freeze,src); if(o.slow){ f.slow=Math.max(f.slow>0?f.slow:0,o.slow); f.slowBy=.6; }
     const m=f.mark; this.hurt(f,d,src,el,o); if(!f.alive) return true;
     if(o.heavy&&m&&m.el!==el&&f.reactCd<=0&&src&&!o.fused){ f.reactCd=2.2; f.mark=null; this.fuse(src,el,m.el,f.x,f.z,.55,true); } else if(el) f.mark={el,t:3};
     return true;
   }
-  chill(f,t){ if(f.freeze<=0){ f.freeze=t; this.ev('freeze',f,t); } }
+  chill(f,t,src){ if(f.freeze<=0){ f.freeze=t; this.ev('freeze',f,t,src); } }
   blast(src,x,z,r,d,kb,el,o={}){ this.ev('blast',x,z,r,el,o.el2,o); for(const q of this.near(x,z,r,src)){ const a=Math.atan2(q.x-x,q.z-z), k=1-.35*Math.min(1,Math.hypot(q.x-x,q.z-z)/r); this.hit(q,d*k,src,el,{...o,kb,dx:Math.sin(a),dz:Math.cos(a)}); }
     for(const p of this.map.props) if(p.on&&Math.hypot(p.x-x,p.z-z)<r+p.r) this.wallHit(p,d,src); for(const w of this.map.walls) if(Math.hypot(w.x-x,w.z-z)<r+w.r) w.hp-=d; if(!o.fused) this.touch(x,z,el,src,r*.6); }
   ko(f,src){
@@ -133,7 +133,7 @@ export class Game {
     if(src&&src.alive){ src.kos++; src.hp=Math.min(src.max,src.hp+src.max*.2); } this.orbs.push({x:f.x,z:f.z,el:f.el,to:src&&src.alive?src:null,t:0});
     if(n<=1&&!this.over){ this.over=true; const w=this.alive()[0]; if(w) w.place=1; this.win=w; this.ev('over',w); }
   }
-  wallHit(w,d,src){ if(!w||w===true||w.hp==null) return; w.hp-=d; if(w.k&&w.hp<=0&&w.on){ w.on=false; if(w.k==='crate'){ this.items.push({x:w.x,z:w.z,k:R()<.6?'boba':'cell',t:0}); this.ev('crate',w); } else { this.pool('water',w.x,w.z,3.2,11,null); this.ev('hydrant',w); } } else if(w.k) this.ev('knock',w); }
+  wallHit(w,d,src){ if(!w||w===true||w.hp==null) return; w.hp-=d; if(w.k&&w.hp<=0&&w.on){ w.on=false; if(w.k==='crate'){ this.items.push({x:w.x,z:w.z,k:R()<.6?'boba':'cell',t:0}); this.ev('crate',w,src); } else { this.pool('water',w.x,w.z,3.2,11,null); this.ev('hydrant',w,src); } } else if(w.k) this.ev('knock',w); }
 
   /* ---------- fusions ---------- */
   fuse(src,a,b,x,z,p,small){

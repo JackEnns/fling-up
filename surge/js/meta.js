@@ -1,0 +1,47 @@
+// Everything you grind for: street rep, mastery, daily jobs, feats and earned outfits.
+// Works only on the save object, so it can be tested without a browser.
+import { ORDER, DRIPS, FUSE, MAST, RANKS, REP, XP, FEATS, FUSEPAY, JOBS, JOBALL, PAY } from './data.js';
+export const START=150; // coins a brand new player gets
+export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,name:'',age:0,set:{mv:4,sv:4,vib:true,track:'mix'}});
+const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+export function load(raw){ // fills gaps and upgrades old saves
+  const s=fresh(); if(!isO(raw)) return s; for(const k in raw) if(!(k in s)||isO(s[k])===isO(raw[k])||s[k]===null) s[k]=raw[k];
+  const d=fresh().set; s.set={...d,...s.set}; if('music' in s.set){ if(!s.set.music) s.set.mv=0; if(!s.set.sfx) s.set.sv=0; delete s.set.music; delete s.set.sfx; }
+  for(const k of ['cinder','rip','jolt']) s.own[k]=1; if(!s.own[s.cur]) s.cur='cinder'; if((s.st.wins||0)<s.wins) s.st.wins=s.wins; s.v=2; return s; }
+export const day=(t=new Date())=>`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+export const mLevel=x=>{ let l=1; while(l<MAST.length&&(x||0)>=MAST[l]) l++; return l; };
+export const rankOf=r=>{ let i=0; while(i+1<RANKS.length&&(r||0)>=RANKS[i+1].at) i++; return i; };
+export const mProg=x=>{ const l=mLevel(x); return l>=MAST.length?1:((x||0)-MAST[l-1])/(MAST[l]-MAST[l-1]); };
+export const rProg=r=>{ const i=rankOf(r); return i+1>=RANKS.length?1:((r||0)-RANKS[i].at)/(RANKS[i+1].at-RANKS[i].at); };
+export const feat=(s,k)=>{ const f=FEATS[k]; return Math.min(f.to,s.st[f.k]||0); };
+export function hasDrip(s,id,i){ const o=DRIPS[id][i]; if(!o) return false; if(!i) return true; if(o.p) return !!s.drips[id]?.[i]; if(o.m) return mLevel(s.mx[id])>=o.m; if(o.r) return rankOf(s.rep)>=o.r; if(o.f) return feat(s,o.f)>=FEATS[o.f].to; return false; }
+export const earned=s=>{ const L=[]; for(const id of ORDER) DRIPS[id].forEach((o,i)=>{ if((o.m||o.r||o.f)&&hasDrip(s,id,i)) L.push(id+':'+i); }); return L; };
+export const need=(s,id,i)=>{ const o=DRIPS[id][i]; if(o.m) return {t:`Mastery ${o.m}`,p:Math.min(1,(s.mx[id]||0)/MAST[o.m-1])}; if(o.r) return {t:`Reach ${RANKS[o.r].n}`,p:Math.min(1,s.rep/RANKS[o.r].at)}; if(o.f) return {t:`${FEATS[o.f].d} (${feat(s,o.f)}/${FEATS[o.f].to})`,p:feat(s,o.f)/FEATS[o.f].to}; return null; };
+// three jobs a day, picked from the date so everyone gets the same ones
+export function jobs(s,d=day()){ if(!s.jobs||s.jobs.d!==d){ let h=2166136261; for(const c of d) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0; s.jobs={d,i:JOBS.map((g,k)=>{ h=Math.imul(h^(k+7),16777619)>>>0; return (h>>>9)%g.length; }),p:[0,0,0],done:[0,0,0],all:0}; } return s.jobs.i.map((i,k)=>({...JOBS[k][i],p:Math.min(s.jobs.p[k],JOBS[k][i].to),done:!!s.jobs.done[k]})); }
+export const tally=()=>({games:0,kos:0,wins:0,top3:0,fus:0,surge:0,crates:0,hyd:0,dodges:0,steals:0,frozen:0,dealt:0,found:{}});
+// call once when a match ends; returns everything worth celebrating
+export function award(s,id,place,t,d=day()){
+  const before=new Set(earned(s)), r0=rankOf(s.rep), m0=mLevel(s.mx[id]), out={place,kos:t.kos,dealt:Math.round(t.dealt),coins:PAY[place-1]+t.kos*10,rep:REP[place-1]+t.kos*2,xp:XP[place-1]+t.kos*10,notes:[],drips:[]};
+  const win=place===1; if(win&&!s.first){ s.first=1; out.coins+=50; } t.games=1; t.wins=win?1:0; t.top3=place<=3?1:0;
+  s.games++; s.kos+=t.kos; if(win) s.wins++; if(!s.best||place<s.best) s.best=place;
+  const st=s.st; for(const k of ['wins','crates','hyd','dodges','frozen','fus','surge','steals']) st[k]=(st[k]||0)+t[k]; st.maxKos=Math.max(st.maxKos||0,t.kos);
+  s.rep=(s.rep||0)+out.rep; s.mx[id]=(s.mx[id]||0)+out.xp; let extra=0;
+  const J=jobs(s,d); J.forEach((j,k)=>{ if(j.done) return; s.jobs.p[k]+=t[j.k]||0; if(s.jobs.p[k]>=j.to){ s.jobs.done[k]=1; extra+=j.c; out.notes.push({t:`Job done: ${j.d}`,c:j.c}); } });
+  if(!s.jobs.all&&s.jobs.done.every(Boolean)){ s.jobs.all=1; extra+=JOBALL; out.notes.push({t:'All daily jobs done',c:JOBALL}); }
+  const r1=rankOf(s.rep); for(let i=(s.rp||0)+1;i<=r1;i++){ s.rp=i; extra+=RANKS[i].pay; out.notes.push({t:`New rank: ${RANKS[i].n}`,c:RANKS[i].pay,rank:i}); }
+  const m1=mLevel(s.mx[id]); for(let i=(s.mp[id]||1)+1;i<=m1;i++){ s.mp[id]=i; extra+=i*20; out.notes.push({t:`Mastery ${i}`,c:i*20,m:i}); }
+  for(const k in t.found) if(!s.fus[k]){ s.fus[k]=1; extra+=25; out.notes.push({t:`New fusion: ${FUSE[k].n}`,c:25}); } if(!s.fp&&Object.keys(FUSE).every(k=>s.fus[k])){ s.fp=1; extra+=FUSEPAY; out.notes.push({t:'All 15 fusions discovered',c:FUSEPAY}); }
+  out.extra=extra; s.coins+=out.coins+extra; s.skill=Math.max(.05,Math.min(1,s.skill+(win?.07:place<=3?.025:place>=6?-.05:-.01)));
+  out.drips=earned(s).filter(k=>!before.has(k)).map(k=>{ const [a,b]=k.split(':'); return {id:a,i:+b}; }); out.r0=r0; out.m0=m0; return out; }
+// Joins progress from the cloud with this device. base = {at,coins} of the last cloud save this device saw, so a
+// different `at` means another device has played since. how='switch' = a guest just signed in to an existing account.
+export function merge(s,c,how,base){
+  if(!isO(c)) return s; const num=v=>typeof v==='number'&&isFinite(v)&&v>=0; c=load(c); const newer=how==='switch'||c.at!==base?.at;
+  if(num(c.coins)){ if(how==='switch') s.coins=c.coins+(s.games>0?Math.max(0,s.coins-START):0); else if(newer) s.coins=Math.max(0,c.coins+(s.coins-(base?.coins??s.coins))); }
+  for(const k of ['games','wins','kos','rep','rp','fp','first','age']) if(num(c[k])&&c[k]>(s[k]||0)) s[k]=c[k]; if(num(c.best)&&c.best&&(!s.best||c.best<s.best)) s.best=c.best;
+  for(const k of ['own','gears','fus']) for(const i in c[k]) if(c[k][i]) s[k][i]=1; for(const k of ['lv','mx','mp','st']) for(const i in c[k]) if(num(c[k][i])&&c[k][i]>(s[k][i]||0)) s[k][i]=c[k][i];
+  for(const id in c.drips) if(isO(c.drips[id])){ s.drips[id]=s.drips[id]||{0:1}; for(const i in c.drips[id]) if(c.drips[id][i]) s.drips[id][i]=1; }
+  for(const k of ['drip','gear']) for(const i in c[k]) if(newer||s[k][i]==null) s[k][i]=c[k][i]; if(newer){ if(s.own[c.cur]) s.cur=c.cur; if(num(c.skill)) s.skill=c.skill; }
+  if(c.jobs&&c.jobs.d===day()){ if(!s.jobs||s.jobs.d!==c.jobs.d) s.jobs=c.jobs; else for(let k=0;k<3;k++){ s.jobs.p[k]=Math.max(s.jobs.p[k],c.jobs.p[k]||0); s.jobs.done[k]=s.jobs.done[k]||c.jobs.done[k]; s.jobs.all=s.jobs.all||c.jobs.all; } }
+  for(const id of ORDER) if(!hasDrip(s,id,s.drip[id]||0)) s.drip[id]=0; return s; }

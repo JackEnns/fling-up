@@ -34,8 +34,9 @@ function makeRound(seed,i){const q=rnd(hash(seed+'/'+i)),t=T[i],lim=Math.round(t
 let G=null,tok=0;
 const later=(ms,f)=>{const k=tok;setTimeout(()=>k==tok&&f(),ms)};
 const ratio=()=>G.sum/G.R.lim,stageOf=x=>x<.45?0:x<.8?1:2;
-function setup(){const R=makeRound(G.run.seed,G.run.i);Object.assign(G,{R,deck:R.deck.slice(3),shelf:R.deck.slice(0,3),sum:0,items:[],swapped:0,over:0})}
+function setup(){const R=makeRound(G.run.seed,G.run.i);Object.assign(G,{R,deck:R.deck.slice(3),shelf:R.deck.slice(0,3),sum:0,items:[],swapped:0,over:0,known:0,weighing:0})}
 function act(a){ // pure rules, also used to restore a run after a reload
+  if(a[0]=='w'){G.known=G.shelf[a[1]];return}
   if(a=='s'){G.deck.push(...G.shelf.filter(Boolean));G.shelf=[0,1,2].map(()=>G.deck.shift()||null);G.swapped=1;return}
   const it=G.shelf[a];G.shelf[a]=G.deck.shift()||null;G.items.push(it);G.sum+=it.w;if(G.sum>G.R.lim+1e-9)G.over=1;return it}
 function startRun(daily){tok++;wake();
@@ -52,11 +53,14 @@ function round(){tok++;setup();const run=G.run;resetScene(run.i);$('logo').hidde
 function hud(){const r=G.run;$('sName').textContent=G.R.t.name+': carry up to';$('sLim').textContent=fmt(G.R.lim,G.R.t.u);
   $('pips').innerHTML=[0,1,2,3,4].map(i=>`<i class="${r.res[i]?r.res[i].c:i==r.i?'n':''}"></i>`).join('')}
 function shelf(all){
-  ui.innerHTML='<div id="shelf"></div><div class="row"><button class="btn b2" id="swap" style="flex:.62">New shelf (1)</button><button class="btn go" id="go">Deliver!</button></div>';
-  G.shelf.forEach((it,i)=>{const b=document.createElement('button');b.className='card'+(it?'':' none')+((all||all===i)?' pop':'');if(it){b.innerHTML='<canvas width="236" height="225"></canvas><span></span>';b.lastChild.textContent=it.n;icon(b.firstChild,it);b.onclick=()=>load(i)}else{b.disabled=true;b.setAttribute('aria-label','Empty')}$('shelf').append(b)});
-  $('swap').disabled=!!G.swapped||!G.deck.length;if(G.swapped)$('swap').textContent='Shelf used';$('go').disabled=!G.items.length;
-  $('swap').onclick=()=>{if(G.busy||G.swapped)return;G.run.acts.push('s');save();act('s');tone(300,.2,'triangle',.2,700);shelf(true)};
-  $('go').onclick=()=>{if(G.busy)return;G.busy=1;G.run.done=1;save();deliver()}}
+  ui.innerHTML='<div id="shelf"></div><div class="row"><button class="btn b2" id="swap" >New shelf</button><button class="btn b2" id="wt">Weigh one</button><button class="btn go" id="go">Deliver!</button></div>';
+  G.shelf.forEach((it,i)=>{const b=document.createElement('button');b.className='card'+(it?'':' none')+((all||all===i)?' pop':'');if(it){b.innerHTML='<canvas width="236" height="225"></canvas><span></span>';b.lastChild.textContent=it.n;if(it==G.known)b.lastChild.innerHTML+=`<b>${fmt(it.w,G.R.t.u)}</b>`;if(G.weighing)b.classList.add('wm');icon(b.firstChild,it);b.onclick=()=>G.weighing?weigh(i):load(i)}else{b.disabled=true;b.setAttribute('aria-label','Empty')}$('shelf').append(b)});
+  $('swap').disabled=!!G.swapped||!G.deck.length;if(G.swapped)$('swap').textContent='Used';$('go').disabled=!G.items.length;
+  $('wt').disabled=!!G.known;if(G.known)$('wt').textContent='Used';if(G.weighing)$('wt').textContent='Cancel';
+  $('wt').onclick=()=>{if(G.busy||G.known)return;G.weighing=!G.weighing;if(G.weighing)say('Which one shall we weigh?',2200);tone(440,.1);shelf()};
+  $('swap').onclick=()=>{if(G.busy||G.swapped)return;G.weighing=0;G.run.acts.push('s');save();act('s');tone(300,.2,'triangle',.2,700);shelf(true)};
+  $('go').onclick=()=>{if(G.busy||!G.items.length)return;G.busy=1;G.run.done=1;save();deliver()}}
+function weigh(i){if(G.busy||G.known)return;G.weighing=0;G.run.acts.push('w'+i);save();act('w'+i);tone(660,.1);setTimeout(()=>tone(990,.2),90);say(`${G.known.n}: ${fmt(G.known.w,G.R.t.u)}`,2600);shelf(i)}
 function load(i){if(G.busy)return;G.busy=1;panel.classList.add('lock');const before=ratio(),run=G.run;run.acts.push(i);save();
   const it=act(i),now=ratio(),risky=before>.62||now>.8;tone(520,.09,'sine',.25,820);
   V.fall={it,y:-(V.z?gy/V.z:700)-60,v:0,r:Math.min(1,it.w/G.R.lim),cb(){
@@ -104,7 +108,7 @@ function final(){tok++;const r=G.run,tot=r.res.reduce((a,o)=>a+o.pts,0),rk=RANK.
 function menu(){tok++;G=null;resetScene(0);V.logo=1;V.stack=[T[1].items[6],T[2].items[1],T[4].items[1],T[0].items[3]].map(it=>({it}));V.stage=1;V.bt=.3;panel.classList.remove('lock');
   $('logo').hidden=false;$('sign').hidden=true;$('home').hidden=true;$('say').classList.remove('on');
   const d=dstr(),on=S.day==d&&S.run,done=on&&S.run.res.length>=5;
-  ui.innerHTML=`<ul class="how"><li>Stack things on Margo. Weights are secret.</li><li>Get close to her limit, then deliver.</li><li>Shaking means she’s past 80%. One too many: splat!</li></ul>
+  ui.innerHTML=`<ul class="how"><li>Stack things on Margo. Weights are real, but secret.</li><li>Weigh one per round. Get close, then deliver.</li><li>Shaking means she’s past 80%. One too many: splat!</li></ul>
   <button class="btn" id="pl">${done?'See today’s score':on&&(S.run.i||S.run.acts.length)?'Carry on today’s run':'Today’s deliveries'}</button>
   <div class="row"><button class="btn b2" id="fr">Free play</button><button class="btn b2" id="un">Units: ${S.imp?'lb':'kg'}</button></div>
   <p class="meta">Daily #${dayNo(d)}${S.best?` · Best: ${S.best}`:''}${S.streak?` · Streak: ${S.last==d||S.last==dstr(-1)?S.streak:0}`:''}</p>`;

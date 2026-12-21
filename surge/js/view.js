@@ -10,11 +10,11 @@ import { SCR } from './screen.js';
 const R=Math.random, V=new T.Vector3(), V2=new T.Vector3();
 
 export class View {
-  constructor(canvas){
+  constructor(canvas,arena='block'){
     this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); this.r.shadowMap.enabled=true; this.r.shadowMap.type=T.PCFShadowMap;
     this.s=new T.Scene(); this.cam=new T.PerspectiveCamera(38,1,.5,260); this.cap=matchMedia('(pointer:coarse)').matches?1.75:2;
-    const sun=this.sun=new T.DirectionalLight('#ffd9a0',2.7); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60}); sun.shadow.bias=-.002; sun.shadow.normalBias=.04; this.s.add(sun,sun.target,new T.HemisphereLight('#ffdcec','#7a4f9a',1.75));
-    this.city=new City(this.s,new Map2()); this.fx=new FX(this.s); this.fx.cam=this.cam; this.rigs=new Map(); this.shake=0; this.zoom=1; this.look=new T.Vector3(); this.dmg=[]; this.feed=[]; this.pops=[];
+    const sun=this.sun=new T.DirectionalLight('#ffd9a0',2.7); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60}); sun.shadow.bias=-.002; sun.shadow.normalBias=.04; this.hemi=new T.HemisphereLight('#ffdcec','#7a4f9a',1.75); this.s.add(sun,sun.target,this.hemi);
+    this.setArena(arena); this.fx=new FX(this.s); this.fx.cam=this.cam; this.rigs=new Map(); this.shake=0; this.zoom=1; this.look=new T.Vector3(); this.dmg=[]; this.feed=[]; this.pops=[];
     const B=this.B={}, mats={}; const sh=(g,c,o={})=>new T.Mesh(g,mats[c+(o.e??.55)]||(mats[c+(o.e??.55)]=new T.MeshToonMaterial({color:c,emissive:c,emissiveIntensity:o.e??.55}))); this.sh=sh;
     B.make={ fire:()=>sh(G.sph(.2),'#ffc23e',{e:1}), fireball:()=>sh(G.sph(.42),'#ff9a1f',{e:1}), water:()=>sh(G.sph(.21),'#4dc4ff'), volt:()=>{ const m=sh(G.gem(.2),'#fff27a',{e:1}); m.scale.set(.6,.6,2.6); return m; }, earth:()=>sh(G.rock(.36),'#a39680',{e:.15}), ice:()=>{ const m=sh(G.gem(.17),'#bff3ff',{e:.7}); m.scale.set(.7,.7,2.2); return m; }, lance:()=>{ const m=sh(G.gem(.32),'#d8f9ff',{e:.8}); m.scale.set(.7,.7,3.4); return m; },
       wind:()=>{ const m=sh(G.tor(.38,.075),'#9dffdf',{e:.8}); m.rotation.order='YXZ'; m.rotation.x=1.45; return m; }, wave:()=>{ const g=new T.Group(); for(let i=0;i<5;i++){ const m=sh(G.sph(.55),i%2?'#1f8fe8':'#37b0ff',{e:.4}); m.position.set((i-2)*.62,.05,-Math.abs(i-2)*.24); m.scale.set(1,1.35-Math.abs(i-2)*.2,.75); g.add(m); const f=sh(G.sph(.3),'#e8fbff',{e:.9}); f.position.set((i-2)*.62,.68-Math.abs(i-2)*.12,.16-Math.abs(i-2)*.24); g.add(f); } return g; }, quake:()=>sh(G.rock(.5),'#8d8172',{e:.1}) };
@@ -24,9 +24,12 @@ export class View {
 #include <colorspace_fragment>
  }`}); const pg=new T.PlaneGeometry(1,1); pg.rotateX(-Math.PI/2); pg.translate(0,0,-.5); this.aim=new T.Mesh(pg,this.aimM); this.aim.position.y=.09; this.aim.renderOrder=3; this.aim.visible=false; this.s.add(this.aim);
     this.you=new T.Mesh(new T.RingGeometry(.72,.86,32),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false})); this.you.rotation.x=-Math.PI/2; this.you.position.y=.08; this.you.renderOrder=3; this.you.visible=false; this.s.add(this.you);
+    this.pal=new T.Mesh(this.you.geometry,this.you.material.clone()); this.pal.rotation.x=-Math.PI/2; this.pal.position.y=.08; this.pal.renderOrder=3; this.pal.visible=false; this.pal.material.color.set('#5ff4ff'); this.s.add(this.pal);
     this.pod=new T.Group(); const p1=new T.Mesh(G.cyl(1.5,1.65,.32,28),toonFlat('#1d1426')), p2=new T.Mesh(G.cyl(1.42,1.42,.36,28),this.podM=toonFlat('#ff5a1f')); p1.position.y=.16; p2.position.y=.19; p1.castShadow=true; p2.receiveShadow=true; this.pod.add(p1,p2); this.pod.position.set(0,0,2); this.s.add(this.pod);
     this.resize();
   }
+  // swap the place you fight in; done between screens because it takes a moment
+  setArena(k){ if(this.city?.kind===k) return; this.city?.dispose(); this.city=new City(this.s,new Map2(k)); const L=this.city.look; this.sun.color.set(L.sun[0]); this.sun.intensity=L.sun[1]; this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity=L.hemi[2]; if(this.warmed){ this.warmed=false; this.warm(); } }
   resize(){ const w=SCR.w,h=SCR.h; this.w=w; this.h=h; this.r.setPixelRatio(Math.min(devicePixelRatio||1,this.cap)); this.r.setSize(w,h,false); this.cam.aspect=w/h; this.cam.updateProjectionMatrix(); }
   /* ---------- menu ---------- */
   hero(id,drip,gear){ if(this.H) this.H.dispose(); this.H=new Rig(id,drip,gear,true); this.H.g.position.set(0,.37,2); this.s.add(this.H.g); this.podM.color.set(EL[this.H.def.el].c); this.H.squash=.25; this.fx.ring(0,2,2.6,this.H.def.el,.5,.35,.4); }
@@ -35,7 +38,7 @@ export class View {
   menu(dt,o){ // o.view: where the fighter sits on screen
     const H=this.H; this.pod.visible=true; if(H){ H.g.visible=true; H.update(dt,o.dance?{dance:1}:{hero:1}); H.g.rotation.y=.12+(o.spin||0); this.shine(H,0,.6,2,dt*1.6); H.hand(V); if(!o.dance) this.fx.aura(V.x,V.y,V.z,H.def.el,.55,dt,.16); else if(R()<dt*20) this.fx.p((R()-.5)*7,5.5,R()*4,{sh:4,c:['#ff5f8f','#5ff4ff','#ffd90f','#8dff9e'][R()*4|0],size:.16,life:2.4,vy:-1.5,vr:6,grav:.6}); }
     const port=this.w/this.h<.85, d=port?10.2:8.6, cx=o.x||0, cy=o.y||0; this.cam.fov=32; const t=performance.now()/1000;
-    this.cam.position.set(Math.sin(t*.25)*.35,1.75,2+d); this.cam.lookAt(0,1.55,2); this.cam.setViewOffset(this.w,this.h,-cx*this.w,-cy*this.h,this.w,this.h); this.cam.updateProjectionMatrix(); this.sun.position.set(6,11,14); this.sun.target.position.set(0,0,0); this.sun.target.updateMatrixWorld(); this.city.ring(null); this.aim.visible=this.you.visible=false;
+    this.cam.position.set(Math.sin(t*.25)*.35,1.75,2+d); this.cam.lookAt(0,1.55,2); this.cam.setViewOffset(this.w,this.h,-cx*this.w,-cy*this.h,this.w,this.h); this.cam.updateProjectionMatrix(); this.sun.position.set(6,11,14); this.sun.target.position.set(0,0,0); this.sun.target.updateMatrixWorld(); this.city.ring(null); this.aim.visible=this.you.visible=this.pal.visible=false;
     this.fx.update(dt); uTime.value+=dt; this.r.render(this.s,this.cam);
   }
   portraits(ids,size=176){ // small head shots for the roster
@@ -44,7 +47,7 @@ export class View {
     this.r.setPixelRatio(pr); this.resize(); return out; }
   /* ---------- match ---------- */
   begin(g){
-    this.g=g; this.end(); this.g=g; this.cam.clearViewOffset(); this.pod.visible=false; if(this.H) this.H.g.visible=false; this.dmg=[]; this.feed=[]; this.pops=[]; this.kick=null; this.zoom=1.35; this.cam.fov=38; this.cam.updateProjectionMatrix();
+    this.setArena(g.map.kind); this.g=g; this.end(); this.g=g; this.cam.clearViewOffset(); this.pod.visible=false; if(this.H) this.H.g.visible=false; this.dmg=[]; this.feed=[]; this.pops=[]; this.kick=null; this.zoom=1.35; this.cam.fov=38; this.cam.updateProjectionMatrix();
     for(const f of g.f){ const r=new Rig(f.id,f.drip,f.gear); r.g.position.set(f.x,0,f.z); r.ghost.visible=true; this.s.add(r.g); this.rigs.set(f,r); } this.city.props.forEach(o=>{o.visible=true;o.scale.setScalar(1)}); const f=g.me||g.f[0]; this.look.set(Math.max(-15.5,Math.min(15.5,f.x)),0,Math.max(-18,Math.min(17.5,f.z))); this.lead=null; this.rdy=false; this.warm();
   }
   // draw every effect once behind the countdown, so nothing stutters the first time it appears
@@ -73,6 +76,8 @@ export class View {
     buzz:p=>{ for(let i=0;i<4;i++){ const a=R()*6.3,b=a+1.5+R()*2,r=p.r*.85; fx.bolt({x:p.x+Math.sin(a)*r,y:.15,z:p.z+Math.cos(a)*r},{x:p.x+Math.sin(b)*r,y:.15,z:p.z+Math.cos(b)*r},'#ffe14a',.09,.25,.7); } S.sfx('light',this.vol(p.x,p.z)*.8,'volt'); }, storm:s=>{ s.m=fx.tornado(s); S.sfx('heavy',this.vol(s.x,s.z),'wind'); }, stormend:s=>{ if(s.m&&s.m.s===s) s.m.visible=false; },
     surge:f=>{ this.rigs.get(f).play('surge',1); S.sfx('surge',f===me?1:this.vol(f.x,f.z)*.6); if(f===me){ S.duck(); this.slow={t:.62,k:.62}; this.punch=1; this.buzz([20,40,20]); this.onSurge?.(f); } fx.ring(f.x,f.z,2.6,f.el,.55,.5); }, surgego:f=>{ fx.ring(f.x,f.z,4,f.el,.55,.3); fx.flash(f.x,1.2,f.z,f.el,6); this.jolt(f===me?.7:.35,f.x,f.z); S.sfx('blast',this.vol(f.x,f.z)); if(f===me) this.buzz(60); },
     ko:(f,src)=>{ S.sfx('ko',Math.max(.25,this.vol(f.x,f.z))); fx.blast(f.x,f.z,1.9,f.el,{quiet:1}); this.pop('KO',f.x,f.z,'#ffffff',1); this.jolt(.45,f.x,f.z); this.feed.push({a:src,b:f,t:0}); if(this.feed.length>4) this.feed.shift(); const r=this.rigs.get(f); r.koT=0; r.kx=(R()-.5)*3; r.kz=-R()*2; if(src===me&&me){ if(me.kos>1) S.sfx('streak',.8,me.kos); this.hit=.045; this.slow={t:.22,k:.5}; this.buzz([30,30,60]); } },
+    back:f=>{ const r=this.rigs.get(f); if(!r) return; r.koT=0; r.g.visible=r.ghost.visible=true; r.anim=null; r.g.position.set(f.x,0,f.z); r.mat.userData.u.uFade.value=r.omat.userData.fade.value=0; r.squash=.3; f.hs=null; fx.ring(f.x,f.z,2.4,f.el,.5,.35); fx.flash(f.x,1,f.z,f.el,3); S.sfx('ready',f===me||g.mates(f,me)?1:this.vol(f.x,f.z)*.4); if(g.mode==='duo'&&g.mates(f,me)) this.onBack?.(f); },
+    prop:p=>{ const o=this.city.props[g.map.props.indexOf(p)]; if(o){ o.visible=true; fx.run(.3,q=>o.scale.setScalar(q),()=>o.scale.setScalar(1),o); } },
     steal:(f,el)=>{ fx.ring(f.x,f.z,2.4,el,.5,.4); fx.flash(f.x,1.1,f.z,el,3); S.sfx('steal',f===me?1:this.vol(f.x,f.z)*.4); if(f===me) this.onSteal?.(el); }, item:(f,k)=>{ S.sfx('item',this.vol(f.x,f.z)); fx.burst(f.x,1,f.z,10,{sh:1,add:1,c:k==='boba'?'#ff8fb3':'#5ff4ff',size:.4,life:.5},3,1); if(f===me) this.pop(k==='boba'?'Healed':'Surge up',f.x,f.z,k==='boba'?'#ff9fc0':'#5ff4ff'); },
     shrink:()=>{ S.sfx('warn'); this.onShrink?.(); }, over:w=>{ this.slow={t:1.1,k:.25}; this.onOver?.(w); },
   }[k]; E&&E(...a); }
@@ -86,7 +91,7 @@ export class View {
       // how hard they are speeding up, felt as a lean
       if(dt>0){ const kk=1-Math.exp(-9*dt), ax=(f.vx-(r.ovx??f.vx))/dt, az=(f.vz-(r.ovz??f.vz))/dt; r.ovx=f.vx; r.ovz=f.vz; r.ax=(r.ax||0)+(Math.max(-60,Math.min(60,ax))-(r.ax||0))*kk; r.az=(r.az||0)+(Math.max(-60,Math.min(60,az))-(r.az||0))*kk; } const sn=Math.sin(r.yaw), cs=Math.cos(r.yaw), lf=(r.ax||0)*sn+(r.az||0)*cs, ls=(r.ax||0)*cs-(r.az||0)*sn;
       const v=Math.hypot(f.vx,f.vz), sp=v/5.2, back=v>.3?(f.vx*sn+f.vz*cs)/v:1; let tw=v>.6?Math.atan2(f.vx*cs-f.vz*sn,f.vx*sn+f.vz*cs):0; if(back<-.35) tw=tw>0?tw-3.1416:tw+3.1416; tw=Math.max(-1.15,Math.min(1.15,tw))*Math.min(1,v/3);
-      r.update(f.freeze>0?dt*.05:dt,{spd:Math.min(1.15,sp),back,twist:tw,lx:Math.max(-.2,Math.min(.24,lf*.0075)),lz:Math.max(-.2,Math.min(.2,-ls*.0085)),charge:f.charge,dash:f.dash>0,stun:f.stun>0,dance:g.over&&f===g.win&&g.t-(g.overT||(g.overT=g.t))>.25});
+      r.update(f.freeze>0?dt*.05:dt,{spd:Math.min(1.15,sp),back,twist:tw,lx:Math.max(-.2,Math.min(.24,lf*.0075)),lz:Math.max(-.2,Math.min(.2,-ls*.0085)),charge:f.charge,dash:f.dash>0,stun:f.stun>0,dance:g.over&&g.mates(f,g.win)&&g.t-(g.overT||(g.overT=g.t))>.25});
       const t=r.mat.userData.u.uTint.value; if(f.freeze>0){ t[0]=.55;t[1]=.88;t[2]=1;t[3]=.55; } else if(f.inv>.1&&f.surging>0){ const c=COL[f.el][1]; t[0]=c.r;t[1]=c.g;t[2]=c.b;t[3]=.35+.2*Math.sin(uTime.value*30); } else t[3]*=Math.exp(-13*dt);
       if(f.freeze>0&&ii<8){ const m=this.ices[ii++]; m.visible=true; m.position.set(f.x,1.02,f.z); m.rotation.y=f.face; m.scale.setScalar(f.d.big); }
       if(f.charge>.1){ r.hand(V); fx.aura(V.x,V.y-.2,V.z,f.el,f.charge,dt,.6); if(f.charge>=1&&f.stolen) fx.aura(V.x,V.y-.2,V.z,f.stolen,1,dt,.8); fx.p(V.x,V.y,V.z,{sh:0,add:1,size:.4+f.charge*1.1,life:.06,c:COL[f.el][0]}); }
@@ -104,11 +109,12 @@ export class View {
     for(const [p,m] of this.pm){ const e=Math.min(1,p.t*5+.2)*Math.min(1,(p.dur-p.t)*2.5); m.material.uniforms.a.value=Math.min(1,(p.dur-p.t)*2.5); m.scale.set(p.r*Math.sqrt(Math.max(.01,e)),p.r*Math.sqrt(Math.max(.01,e)),1); }
     this.city.ring(g.ring);
     if(me&&me.alive){ this.you.visible=true; this.you.position.x=me.rx??me.x; this.you.position.z=me.rz??me.z; this.you.material.color.set(EL[me.el].c2); } else this.you.visible=false;
+    const pal=g.mode==='duo'&&me&&g.f.find(f=>f!==me&&f.team===me.team); if(pal&&pal.alive){ this.pal.visible=true; this.pal.position.x=pal.rx??pal.x; this.pal.position.z=pal.rz??pal.z; } else this.pal.visible=false;
     // aiming guide on the ground
     if(aim&&me&&me.alive&&me.cd<=.1&&aim.on){ const full=me.charge>=1, w=full?{fire:.9,water:3,volt:.5,earth:1.5,ice:.7,wind:5.6}[me.el]:{fire:2.8,water:.6,volt:.45,earth:.8,ice:1.1,wind:.95}[me.el], l=full?{fire:9.5,water:9,volt:11,earth:7,ice:11.5,wind:5.4}[me.el]:me.d.range; this.aim.visible=true; this.aim.position.x=me.rx??me.x; this.aim.position.z=me.rz??me.z; this.aim.rotation.y=me.inp.aim+Math.PI; this.aim.scale.set(w,1,l); const u=this.aimM.uniforms; u.c.value.set(full&&me.stolen?EL[me.stolen].c:EL[me.el].c); u.q.value=me.charge; u.fan.value=full?(me.el==='wind'?1:0):(me.el==='fire'?1:0); } else this.aim.visible=false;
     fx.update(dt); for(const L of [this.dmg,this.feed,this.pops]) for(const o of L) o.t+=real; this.dmg=this.dmg.filter(o=>o.t<.85); this.pops=this.pops.filter(o=>o.t<(o.big?1.25:.8)); this.feed=this.feed.filter(o=>o.t<4.5);
     // camera
-    const f=me&&me.alive?me:(g.over&&g.win)||this.spec&&this.spec.alive&&this.spec||(this.spec=g.alive().sort((a,b)=>b.kos-a.kos)[0]); if(f){ const am=me===f&&aim&&aim.on&&aim.man?1.7:0, L=this.lead||(this.lead={x:0,z:0}), lk=1-Math.exp(-3.2*real), mv=f.dash>0?.12:.2; L.x+=(f.vx*mv+Math.sin(me===f?f.inp.aim:0)*am-L.x)*lk; L.z+=(f.vz*mv+Math.cos(me===f?f.inp.aim:0)*am-L.z)*lk; const hx=SCR.w>SCR.h?15.5:19, cl=(v,a,b)=>v<a?a:v>b?b:v; const tx=cl((f.rx??f.x)+L.x,-hx,hx), tz=cl((f.rz??f.z)+L.z,-18,17.5), k=1-Math.exp(-(me&&me.alive?9:3)*real); this.look.x+=(tx-this.look.x)*k; this.look.z+=(tz-this.look.z)*k; }
+    const f=me&&me.alive?me:(g.over&&g.win)||(pal&&pal.alive&&pal)||this.spec&&this.spec.alive&&this.spec||(this.spec=g.alive().sort((a,b)=>b.kos-a.kos)[0]); if(f){ const am=me===f&&aim&&aim.on&&aim.man?1.7:0, L=this.lead||(this.lead={x:0,z:0}), lk=1-Math.exp(-3.2*real), mv=f.dash>0?.12:.2; L.x+=(f.vx*mv+Math.sin(me===f?f.inp.aim:0)*am-L.x)*lk; L.z+=(f.vz*mv+Math.cos(me===f?f.inp.aim:0)*am-L.z)*lk; const hx=SCR.w>SCR.h?15.5:19, cl=(v,a,b)=>v<a?a:v>b?b:v; const tx=cl((f.rx??f.x)+L.x,-hx,hx), tz=cl((f.rz??f.z)+L.z,-18,17.5), k=1-Math.exp(-(me&&me.alive?9:3)*real); this.look.x+=(tx-this.look.x)*k; this.look.z+=(tz-this.look.z)*k; }
     this.punch=(this.punch||0)*Math.exp(-1.6*real); const want=g.over?.55:1-.25*(this.punch>.2?1:0); this.zoom+=(want-this.zoom)*(1-Math.exp(-(g.over?2:4.5)*real)); this.shake*=Math.exp(-6.5*real);
     const vf=this.cam.fov*Math.PI/180, wide=this.w/this.h; const need=(wide<.85?10.4:18)/(2*Math.tan(vf/2)*wide), D=Math.max(18.5,Math.min(30,need))*this.zoom, tilt=g.over?.72:.98; const sh=this.shake*this.shake*.9, t=uTime.value*60;
     this.cam.position.set(this.look.x+Math.sin(t*1.1)*sh,Math.sin(tilt)*D+Math.sin(t*1.37)*sh,this.look.z+Math.cos(tilt)*D+Math.cos(t*.93)*sh*.6); this.cam.lookAt(this.look.x+Math.sin(t*1.7)*sh*.4,.6,this.look.z); this.cam.updateMatrixWorld();

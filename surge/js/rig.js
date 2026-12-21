@@ -47,6 +47,8 @@ export const Q = { hi:false }; // full detail is only used close up, on the menu
 const memo = (k, f) => cache[k+Q.hi] || (cache[k+Q.hi] = f()), q=(h,l)=>Q.hi?h:l;
 export const G = {
   box:(w,h,d,r=.06)=>memo(`b${w},${h},${d},${r}`,()=>new T.RoundedBoxGeometry(w,h,d,q(2,1),Math.min(r,w/2,h/2,d/2))),
+  // plain box for scenery: a tenth of the triangles. aC keeps its outline closed at the corners
+  slab:(w,h,d)=>memo(`l${w},${h},${d}`,()=>{ const p=[], n=[], c=[]; for(let a=0;a<3;a++) for(const s of [1,-1]) for(const [u,v] of s>0?[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]:[[-1,-1],[1,1],[1,-1],[-1,-1],[-1,1],[1,1]]){ const q=[0,0,0]; q[a]=s; q[(a+1)%3]=u; q[(a+2)%3]=v; c.push(...q); p.push(q[0]*w/2,q[1]*h/2,q[2]*d/2); n.push(a===0?s:0,a===1?s:0,a===2?s:0); } const g=new T.BufferGeometry(); for(const [k,L] of [['position',p],['normal',n],['aC',c]]) g.setAttribute(k,new T.BufferAttribute(new Float32Array(L),3)); return g; }),
   sph:(r)=>memo('s'+r,()=>new T.SphereGeometry(r,q(16,r<.12?7:11),q(12,r<.12?5:8))),
   cap:(r,l)=>memo(`c${r},${l}`,()=>new T.CapsuleGeometry(r,l,q(4,2),q(12,8))),
   cyl:(a,b,h,n=14)=>memo(`y${a},${b},${h},${n}`,()=>new T.CylinderGeometry(a,b,h,q(n,Math.max(6,Math.ceil(n*.75))))),
@@ -64,14 +66,14 @@ export class Builder {
     const M = new T.Matrix4().compose(new T.Vector3(x,y,z), new T.Quaternion().setFromEuler(new T.Euler(o.rx||0,o.ry||0,o.rz||0)).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),o.wy||0)),
       new T.Vector3((o.sx||1)*(o.k||1),(o.sy||1)*(o.k||1),(o.sz||1)*(o.k||1)));
     g.applyMatrix4(M); g.translate(bx,by,bz);
-    const n=g.attributes.position.count, P=g.attributes.position, N=g.attributes.normal;
+    const n=g.attributes.position.count, P=g.attributes.position, N=g.attributes.normal, K=g.attributes.aC, qr=K&&new T.Quaternion().setFromRotationMatrix(M);
     const col=new T.Color(color), c2=o.c2?new T.Color(o.c2):null, C=new Float32Array(n*3), F=new Float32Array(n*3), A=new Float32Array(n*3);
     g.computeBoundingBox(); const bb=g.boundingBox, h=bb.max.y-bb.min.y||1, cc=new T.Color(), v=new T.Vector3(), ctr=new T.Vector3(x+bx,y+by,z+bz);
     for(let i=0;i<n;i++){
       cc.copy(col); if(c2) cc.lerp(c2,Math.pow((P.getY(i)-bb.min.y)/h,1));
       C.set([cc.r,cc.g,cc.b],i*3);
       F.set([o.g||0,(o.s||0)*(o.sTop?Math.max(0,(P.getY(i)-bb.min.y)/h):1),o.o??1],i*3);
-      if(geo.flat) v.set(P.getX(i),P.getY(i),P.getZ(i)).sub(ctr).normalize(); else v.set(N.getX(i),N.getY(i),N.getZ(i));
+      if(K) v.set(K.getX(i),K.getY(i),K.getZ(i)).applyQuaternion(qr); else if(geo.flat) v.set(P.getX(i),P.getY(i),P.getZ(i)).sub(ctr).normalize(); else v.set(N.getX(i),N.getY(i),N.getZ(i));
       A.set([v.x,v.y,v.z],i*3);
     }
     for(const k of Object.keys(g.attributes)) if(k!=='position'&&k!=='normal') g.deleteAttribute(k);

@@ -1,13 +1,24 @@
 // The block: where things stand, what blocks you, and how bots find their way. No graphics here.
 export const HALF = 22;
-const Q = [ // one quarter of the map, spun around four times
+// Each arena is one quarter, spun around four times. Boxes block you and shots; props can be smashed.
+export const ARENAS = {
+  block:{ n:'Block 6', q:[
   {k:'car',x:10,z:5.6,w:4.3,d:2.1,h:1.45},{k:'container',x:15.6,z:14.6,w:6.2,d:2.5,h:2.5},{k:'dumpster',x:5.2,z:13.6,w:2.5,d:1.5,h:1.35},
   {k:'barrier',x:4.6,z:4.6,w:2.4,d:.6,h:.95},{k:'barrier',x:12.6,z:-1.2,w:.6,d:2.4,h:.95},{k:'barrier',x:9.6,z:17.6,w:2.4,d:.6,h:.95},{k:'vend',x:20.9,z:5,w:1.3,d:1.6,h:2.1},
-];
-const QC = [{k:'crate',x:9.6,z:10.4},{k:'crate',x:20.3,z:18.6},{k:'hydrant',x:16.2,z:8.8}];
+  ], p:[{k:'crate',x:9.6,z:10.4},{k:'crate',x:20.3,z:18.6},{k:'hydrant',x:16.2,z:8.8}] },
+  market:{ n:'Night Market', q:[
+    {k:'stall',x:7.6,z:4.2,w:4.4,d:2,h:2.5},{k:'stall',x:14.6,z:10.2,w:4.4,d:2,h:2.5},{k:'truck',x:12.8,z:18.2,w:5.6,d:2.4,h:2.7},
+    {k:'table',x:3.6,z:10.4,w:1.7,d:1.7,h:.95},{k:'table',x:9.2,z:13.6,w:1.7,d:1.7,h:.95},{k:'lamp',x:16.6,z:4.4,w:.9,d:.9,h:3.4},{k:'scooter',x:20.6,z:10,w:.9,d:2.2,h:1.2},
+  ], p:[{k:'crate',x:11.4,z:7.2},{k:'crate',x:19.6,z:19.6},{k:'hydrant',x:6.4,z:17.4}] },
+  roof:{ n:'Rooftops', q:[
+    {k:'tank',x:14.4,z:13.8,w:3.6,d:3.6,h:3.2},{k:'vent',x:6.2,z:8.4,w:2.4,d:2.4,h:1.5},{k:'skylight',x:12.6,z:4.4,w:4.6,d:2.4,h:1.1},
+    {k:'pipe',x:7.4,z:17.2,w:4.6,d:.8,h:.95},{k:'vent',x:20,z:7.4,w:2.2,d:2.2,h:1.5},{k:'planter',x:2.8,z:13.6,w:2.6,d:.9,h:1},
+  ], p:[{k:'crate',x:10.2,z:10.6},{k:'crate',x:19.4,z:19},{k:'hydrant',x:17.6,z:3.2}] },
+};
 const rot=(x,z,n)=>{ for(;n--;) [x,z]=[-z,x]; return [x,z]; };
 export class Map2 {
-  constructor(){
+  constructor(kind='block'){
+    this.kind=ARENAS[kind]?kind:'block'; const {q:Q,p:QC}=ARENAS[this.kind];
     this.boxes=[]; this.props=[]; this.walls=[];
     for(let n=0;n<4;n++){
       for(const o of Q){ const [x,z]=rot(o.x,o.z,n), s=n&1; this.boxes.push({k:o.k,n,x,z,w:(s?o.d:o.w)/2,d:(s?o.w:o.d)/2,h:o.h,ry:-n*Math.PI/2}); }

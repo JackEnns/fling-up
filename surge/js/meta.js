@@ -2,7 +2,7 @@
 // Works only on the save object, so it can be tested without a browser.
 import { ORDER, DRIPS, FUSE, MAST, RANKS, REP, XP, FEATS, FUSEPAY, JOBS, JOBALL, PAY } from './data.js';
 export const START=150; // coins a brand new player gets
-export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,name:'',age:0,set:{mv:4,sv:4,vib:true,track:'mix'}});
+export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,gift:{d:'',n:0},name:'',age:0,set:{mv:4,sv:4,vib:true,track:'mix',mode:'solo',arena:'mix'}});
 const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export function load(raw){ // fills gaps and upgrades old saves
   const s=fresh(); if(!isO(raw)) return s; for(const k in raw) if(!(k in s)||isO(s[k])===isO(raw[k])||s[k]===null) s[k]=raw[k];
@@ -20,11 +20,16 @@ export const need=(s,id,i)=>{ const o=DRIPS[id][i]; if(o.m) return {t:`Mastery $
 // three jobs a day, picked from the date so everyone gets the same ones
 export function jobs(s,d=day()){ if(!s.jobs||s.jobs.d!==d){ let h=2166136261; for(const c of d) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0; s.jobs={d,i:JOBS.map((g,k)=>{ h=Math.imul(h^(k+7),16777619)>>>0; return (h>>>9)%g.length; }),p:[0,0,0],done:[0,0,0],all:0}; } return s.jobs.i.map((i,k)=>({...JOBS[k][i],p:Math.min(s.jobs.p[k],JOBS[k][i].to),done:!!s.jobs.done[k]})); }
 export const tally=()=>({games:0,kos:0,wins:0,top3:0,fus:0,surge:0,crates:0,hyd:0,dodges:0,steals:0,frozen:0,dealt:0,found:{}});
+// a present every day. Missing a day never sets you back, you just carry on from where you were
+export const GIFTS=[30,40,50,60,80,100,200];
+export const giftReady=(s,d=day())=>s.gift.d!==d;
+export function gift(s,d=day()){ if(!giftReady(s,d)) return 0; const c=GIFTS[s.gift.n%7]; s.gift={d,n:s.gift.n+1}; s.coins+=c; return c; }
 // call once when a match ends; returns everything worth celebrating
-export function award(s,id,place,t,d=day()){
-  const before=new Set(earned(s)), r0=rankOf(s.rep), m0=mLevel(s.mx[id]), out={place,kos:t.kos,dealt:Math.round(t.dealt),coins:PAY[place-1]+t.kos*10,rep:REP[place-1]+t.kos*2,xp:XP[place-1]+t.kos*10,notes:[],drips:[]};
-  const win=place===1; if(win&&!s.first){ s.first=1; out.coins+=50; } t.games=1; t.wins=win?1:0; t.top3=place<=3?1:0;
-  s.games++; s.kos+=t.kos; if(win) s.wins++; if(!s.best||place<s.best) s.best=place;
+// duos have four places instead of eight, so each one counts as two
+export function award(s,id,at,t,d=day(),duo=false){ const place=duo?at*2-1:at;
+  const before=new Set(earned(s)), r0=rankOf(s.rep), m0=mLevel(s.mx[id]), out={place:at,duo,kos:t.kos,dealt:Math.round(t.dealt),coins:PAY[place-1]+t.kos*10,rep:REP[place-1]+t.kos*2,xp:XP[place-1]+t.kos*10,notes:[],drips:[]};
+  const win=place===1; if(win&&!s.first){ s.first=1; out.coins+=50; } t.games=1; t.wins=win?1:0; t.top3=(duo?at<=2:at<=3)?1:0;
+  s.games++; s.kos+=t.kos; if(win) s.wins++; if(!duo&&(!s.best||place<s.best)) s.best=place;
   const st=s.st; for(const k of ['wins','crates','hyd','dodges','frozen','fus','surge','steals']) st[k]=(st[k]||0)+t[k]; st.maxKos=Math.max(st.maxKos||0,t.kos);
   s.rep=(s.rep||0)+out.rep; s.mx[id]=(s.mx[id]||0)+out.xp; let extra=0;
   const J=jobs(s,d); J.forEach((j,k)=>{ if(j.done) return; s.jobs.p[k]+=t[j.k]||0; if(s.jobs.p[k]>=j.to){ s.jobs.done[k]=1; extra+=j.c; out.notes.push({t:`Job done: ${j.d}`,c:j.c}); } });
@@ -43,5 +48,6 @@ export function merge(s,c,how,base){
   for(const k of ['own','gears','fus']) for(const i in c[k]) if(c[k][i]) s[k][i]=1; for(const k of ['lv','mx','mp','st']) for(const i in c[k]) if(num(c[k][i])&&c[k][i]>(s[k][i]||0)) s[k][i]=c[k][i];
   for(const id in c.drips) if(isO(c.drips[id])){ s.drips[id]=s.drips[id]||{0:1}; for(const i in c.drips[id]) if(c.drips[id][i]) s.drips[id][i]=1; }
   for(const k of ['drip','gear']) for(const i in c[k]) if(newer||s[k][i]==null) s[k][i]=c[k][i]; if(newer){ if(s.own[c.cur]) s.cur=c.cur; if(num(c.skill)) s.skill=c.skill; }
+  if(isO(c.gift)&&(c.gift.d>s.gift.d||c.gift.d===s.gift.d&&c.gift.n>s.gift.n)) s.gift={d:String(c.gift.d),n:num(c.gift.n)?c.gift.n:0};
   if(c.jobs&&c.jobs.d===day()){ if(!s.jobs||s.jobs.d!==c.jobs.d) s.jobs=c.jobs; else for(let k=0;k<3;k++){ s.jobs.p[k]=Math.max(s.jobs.p[k],c.jobs.p[k]||0); s.jobs.done[k]=s.jobs.done[k]||c.jobs.done[k]; s.jobs.all=s.jobs.all||c.jobs.all; } }
   for(const id of ORDER) if(!hasDrip(s,id,s.drip[id]||0)) s.drip[id]=0; return s; }

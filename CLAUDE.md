@@ -84,3 +84,10 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
 - The owner chose "3D toy world + ragdoll physics". Save key `margo.v1`; best score is `S.top`.
 - Weights must stay realistic. Only about 20 were checked against sources (Dec 21, 2026); the rest are estimates still to check.
 - Merging to `main` puts it live at playflingup.com/cargo-margo/. The camel theme and the name "Last Straw" were avoided on purpose (existing games use them).
+
+## Third game: Poison Letter (`/poison-letter/`)
+- The owner found Cargo Margo too complicated and chose this instead: Krillion-simple, a typing game with regret, a gamble and some skill. Keep it to one mode and two sentences of rules.
+- Rules (`rules.js`): 5 questions ("Name a drink"), 30 s each. 5 letters are purple and score double (20, others 10); one of them is poison and the word then scores 0. Afterwards it shows the best common answer that was safe. Simulated over 1500 games: always safe about 300, always longest about 285, choosing well about 400, so skill wins. Recheck if the numbers change.
+- The first game of the day is the daily (seeded by local date, same for everyone, answer saved before the animation plays); after that "Play again" gives random questions. Save key `poison.v1`.
+- Files, no build step: `words.js` (generated: do not edit by hand), `rules.js`, `pond.js` (three.js pond, Gulp the frog, letter blocks), `game.js` (screens, keyboard, sound). To change answers edit `tools/common.txt` (common answers, used for "You could have said") and run `python3 tools/build.py <folder with WordNet data.noun>` (npm package `wordnet-db`). Unknown words cost nothing. WordNet's licence is in `tools/`.
+- Merging to `main` puts it live at playflingup.com/poison-letter/.

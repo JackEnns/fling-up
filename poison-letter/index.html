@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Poison Letter</title>
+<meta name="claude:search" content="A quick daily typing game in 3D. Answer five easy questions such as name an animal by feeding letters to Gulp, a greedy pond frog. Longer words score more and purple letters score double, but one purple letter is poison and loses the word. Moonlit low-poly pond, on-screen keyboard, sound and a score to share.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Type the longest word you dare. One letter is poison.">
+<meta name="theme-color" content="#082f3a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Onest:wght@500;700;800&display=swap">
+<style>
+:root{--deep:#082f3a;--mid:#11505d;--key:#1d6876;--lime:#b4f03c;--cream:#fff3d4;--pois:#a34dff;--red:#ff6b57;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--cream);font:500 16px/1.4 Onest,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ic{position:fixed;top:12px;width:44px;height:44px;border-radius:50%;background:#082f3acc;display:grid;place-items:center;z-index:4}
+#home{left:12px}#snd{right:12px}
+h1,h2,.f{font-family:"Bagel Fat One",Onest,sans-serif;font-weight:400;margin:0;line-height:1}
+#logo{position:fixed;inset-inline:0;top:clamp(54px,8vh,90px);text-align:center;z-index:2;pointer-events:none}
+#logo h1{font-size:clamp(54px,17.5vw,96px);line-height:.86;color:var(--lime);text-shadow:0 5px 0 #2c5a12}
+#logo span{color:#c78bff;text-shadow:0 5px 0 #44157c}
+#ask{position:fixed;top:12px;inset-inline:64px;text-align:center;z-index:2;pointer-events:none}
+#q{font-size:clamp(23px,6.6vw,34px);text-wrap:balance;min-height:44px;display:grid;place-items:center;text-shadow:0 2px 8px #04202a}
+#bar{height:10px;border-radius:9px;background:#04202a99;overflow:hidden;margin:8px auto 0;max-width:300px}#bar i{display:block;height:100%;background:var(--lime);border-radius:9px;transform-origin:0 50%}#bar.hot i{background:var(--red)}
+#dots{display:flex;gap:7px;justify-content:center;margin-top:9px}#dots i{width:11px;height:11px;border-radius:50%;background:#04202a99}#dots .n{background:var(--cream)}#dots .g{background:var(--lime)}#dots .r{background:var(--pois)}
+#pop{position:fixed;z-index:2;left:0;top:0;pointer-events:none;font-size:30px;color:var(--lime);text-shadow:0 2px 0 #1b4a10,0 0 12px #04202a;opacity:0}
+#panel{position:fixed;inset:auto 0 0;z-index:3;background:var(--deep);border-radius:26px 26px 0 0;padding:14px 8px max(12px,env(safe-area-inset-bottom))}
+#panel>div{max-width:540px;margin:auto}
+.pad{padding:4px 10px}
+#msg{text-align:center;font-weight:700;min-height:23px;margin:0 0 10px}#msg b{color:#c78bff}#msg.no{color:#ffb3a8}
+.kr{display:flex;gap:5px;justify-content:center;margin-bottom:6px}
+.k{flex:1 1 0;max-width:50px;height:48px;border-radius:11px;background:var(--key);font:800 20px Onest,sans-serif;text-transform:uppercase;padding:0;box-shadow:0 3px 0 #0a3b47}
+.k:active,.k.dn{transform:translateY(3px);box-shadow:none;filter:brightness(1.3)}
+.k.p{background:var(--pois);color:#fff;box-shadow:0 3px 0 #5a1ca0}.k.w{flex:1.55 1 0;max-width:78px;background:var(--mid);display:grid;place-items:center}
+.btn{display:block;width:100%;min-height:56px;border-radius:28px;background:var(--lime);color:#12320a;font:400 23px "Bagel Fat One",Onest,sans-serif;box-shadow:0 5px 0 #5f9410;margin-top:4px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #5f9410}.btn:disabled{background:var(--mid);color:#a9c9cc;box-shadow:none;cursor:default}
+.btn.b2{background:var(--key);color:var(--cream);box-shadow:0 5px 0 #0a3b47}
+.row{display:flex;gap:10px;margin-top:12px}.row>*{flex:1}
+.how{margin:0 0 14px;text-align:center;font-size:18px;font-weight:700;line-height:1.35;text-wrap:balance}.how b{color:#c78bff}.how p{margin:0 0 6px}
+.meta{text-align:center;margin:12px 0 0;font-size:15px}
+.res{text-align:center}.res .f{font-size:46px;color:var(--lime)}.res.bad .f{color:#c78bff}.res p{margin:6px 0;font-size:17px;text-wrap:balance}
+.reg{background:var(--mid);border-radius:18px;padding:11px 14px;margin:12px 0}.reg b{display:block;font:400 21px/1.15 "Bagel Fat One",Onest,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.tot{text-align:center;margin-bottom:10px}.tot .f{font-size:62px;color:var(--lime)}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 2px;font-weight:700;border-top:2px solid var(--mid)}.ln span{text-transform:uppercase;overflow-wrap:anywhere}.ln i{font-style:normal;color:#c78bff}.ln b{color:var(--lime);font-variant-numeric:tabular-nums}
+textarea{width:100%;height:90px;margin-top:12px;border-radius:14px;padding:10px;font:16px Onest,sans-serif;user-select:text;-webkit-user-select:text}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:660px){.k{height:42px}.btn{min-height:48px}.kr{margin-bottom:5px}#logo{top:40px}#logo h1{font-size:50px}#panel{padding-top:10px}#msg{margin-bottom:7px}}
+</style></head><body>
+<canvas id="cv" role="img" aria-label="Gulp, a round green frog wearing a crown, sitting in a moonlit pond"></canvas>
+<button class="ic" id="home" aria-label="Back to menu" hidden><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+<button class="ic" id="snd"></button>
+<div id="logo"><h1><span>Poison</span><br>Letter</h1></div>
+<div id="ask" hidden><h2 id="q"></h2><div id="bar"><i></i></div><div id="dots"></div></div>
+<div id="pop" class="f" aria-hidden="true"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="panel"><div id="ui"></div></div>
+<script src="lib/three.min.js"></script>
+<script src="words.js"></script>
+<script src="rules.js"></script>
+<script src="pond.js"></script>
+<script src="game.js"></script>
+</body></html>

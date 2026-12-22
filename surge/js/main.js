@@ -28,7 +28,7 @@ function menu(){
   $('#desc').textContent=d.desc;
   $('#roster').innerHTML=ORDER.map(id=>{ const f=FIGHTERS[id],e=EL[f.el]; return `<button data-f="${id}" class="${id===cur?'on':''} ${save.own[id]?'':'lock'}" style="--c:${e.c};--cd:${e.dark}" aria-label="${f.name}, ${e.name}${save.own[id]?'':', locked'}"><img src="${pics[id]}" alt=""><u>${save.own[id]?ico(f.el,'#1d1426'):COIN}</u></button>`; }).join('');
   const rk=M.rankOf(save.rep); $('#chip').innerHTML=`<b>${save.name?esc(save.name):'Add your name'}</b><span style="color:${RANKS[rk].c}">${RANKS[rk].n}</span>${bar(M.rProg(save.rep),RANKS[rk].c)}`; $('#dotG').hidden=!M.giftReady(save)&&(!save.games||M.jobs(save).every(j=>j.done)||save.seen===M.day()); $('#dotF').hidden=!N.O.reqs.length;
-  const p=$('#play'); p.innerHTML=own?'Fight':`Unlock ${COIN}${d.price}`; p.classList.toggle('poor',!own&&save.coins<d.price); $('#mode').innerHTML=own?`${MODES[save.set.mode].n}<small>${save.set.mode==='rank'?M.tierName(M.ranked(save).p):save.set.arena==='mix'?'Any place':ARENAS[save.set.arena].n}</small>`:`Try<small>Practice</small>`;
+  const p=$('#play'); p.innerHTML=own?'Fight':`Unlock<span>${COIN}${d.price}</span>`; p.classList.toggle('get',!own); p.classList.toggle('poor',!own&&save.coins<d.price); $('#mode').innerHTML=own?`${MODES[save.set.mode].n}<small>${save.set.mode==='rank'?M.tierName(M.ranked(save).p):save.set.arena==='mix'?'Any place':ARENAS[save.set.arena].n}</small>`:`Try<small>Practice</small>`; tight();
 }
 // every fighter, owned or not, with the real numbers
 const TOP=k=>Math.max(...ORDER.map(k)), HP=f=>f.hp*2;
@@ -44,11 +44,13 @@ function unlock(){ const f=FIGHTERS[cur]; if(!buy(f.price,()=>{ save.own[cur]=1;
 // ranked: open after a few matches, so nobody starts there by accident
 const rkOpen=()=>save.games>=RKOPEN||!!save.rk?.n, rkBadge=t=>`<svg viewBox="0 0 24 24" class="tb">${t===6?'<path d="M2 7l5 4 5-8 5 8 5-4-2 13H4z" fill="'+TIERS[6].c+'"/>':`<path d="M12 1l10 5v7c0 5-4 8-10 10C6 21 2 18 2 13V6z" fill="${TIERS[t].c}"/><path d="M14 5 7 13h4l-1 6 7-9h-4z" fill="#1d1426"/>`}</svg>`;
 const rkTrial=t=>`<span class="tr">${Array.from({length:TRIAL.games},(_,i)=>`<i class="${i<t.w?'w':i<t.g?'l':''}"></i>`).join('')}</span>`;
+// the bottom row on the home screen gets smaller lettering when it would not fit
+function tight(){ const r=$('.r3'), over=()=>[...r.children].some(b=>b.scrollWidth>b.clientWidth)||r.scrollWidth>r.clientWidth; r.classList.remove('tight'); if(r.clientWidth&&over()) r.classList.add('tight'); }
 // how and where you play
 const MODES={ solo:{n:'Solo',d:'8 fighters. Last one standing wins.'}, rank:{n:'Ranked',d:''}, duo:{n:'Duos',d:'4 teams of 2. Come back while your partner is up.'}, twist:{n:'Twist',d:''}, train:{n:'Practice',d:'Dummies that never hit back. No coins or rep.'} };
 function modes(){ const m=save.set.mode, a=save.set.arena; const tw=M.twist(); MODES.twist.d=`Today: ${tw.n}. ${tw.d}.`; MODES.rank.d=rkOpen()?'Pure skill. Gear and levels are off.':`Opens after ${RKOPEN} matches. You have played ${save.games}.`; $('#mlist').innerHTML=Object.entries(MODES).map(([k,o])=>`<button class="item md ${k===m?'on':''}" data-m="${k}" aria-pressed="${k===m}"><b>${o.n}<small>${o.d}</small></b></button>`).join(''); $('#twn').textContent=m==='rank'?'Ranked picks a random place':m==='twist'?(save.tw===M.day()?"You already beat today's twist":"Your first twist win today pays 100 extra coins"):''; $('#alist').classList.toggle('off',m==='rank'); $('#alist').innerHTML=[['mix','Any place'],...Object.entries(ARENAS).map(([k,o])=>[k,o.n])].map(([k,n])=>`<button data-ar="${k}" aria-pressed="${k===a}">${n}</button>`).join(''); }
 const SCREENS=['menu','locker','modes','shop','result','how','set','pause','goals','crew','acc','drop'];
-function show(s){ scr=s; document.body.dataset.s=s; for(const id of SCREENS) $('#'+id).hidden=id!==s; }
+function show(s){ scr=s; document.body.dataset.s=s; for(const id of SCREENS) $('#'+id).hidden=id!==s; if(s==='menu') tight(); }
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function buy(cost,fn){ if(save.coins<cost){ S.sfx('no'); toast(`You need ${cost-save.coins} more coins. Play a match to earn some.`); return false; } save.coins-=cost; fn(); keep(); S.sfx('buy'); return true; }
 function shop(){
@@ -205,7 +207,7 @@ function loop(now){ requestAnimationFrame(loop); const raw=Math.min(.1,(now-last
     const k=view.scale(real), dt=real*k; if(G.me.alive) input(); acc=Math.min(acc+dt,.1); while(acc>=STEP){ G.mark(); G.step(STEP); acc-=STEP; } G.blend=acc/STEP; if(!res&&!G.train&&G.out(G.me)) finish(G.me.place||1,2100); if(G.ring.r<12) S.setMode('final'); view.frame(dt,real,{on:atk.on,man:atk.man}); drawHud(real); }
   else { hx.setTransform(1,0,0,1,0,0); if(hud.dirty!==0){ hx.clearRect(0,0,hud.width,hud.height); } view.menu(real,{...lay(),dance:scr==='result'&&res&&res.place===1,spin:spin.v}); if(!spin.id) spin.v*=Math.exp(-2*real); } }
 const spin={v:0,id:null}; hud.addEventListener('pointerdown',e=>{ if(G) return; S.start(); spin.id=e.pointerId; spin.x=pt(e).x; spin.m=0; }); hud.addEventListener('pointermove',e=>{ if(!G&&e.pointerId===spin.id){ spin.v+=(pt(e).x-spin.x)*.012; spin.m+=Math.abs(pt(e).x-spin.x); spin.x=pt(e).x; } }); addEventListener('pointerup',e=>{ if(e.pointerId===spin.id){ if(!G&&spin.m<8) view.heroMove(); spin.id=null; } });
-function resize(){ if(!view) return; fit(); safe=SCR.safe; DPR=Math.min(2.5,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); }
+function resize(){ if(!view) return; fit(); safe=SCR.safe; DPR=Math.min(2.5,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); tight(); }
 let pics={};
 document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.start(); const d=b.dataset;
   if(d.f){ cur=d.f; tryDrip=null; if(save.own[cur]){ save.cur=cur; keep(); } S.sfx('tap'); hero(); if(scr==='locker'){ locker(); $('#lki').scrollTop=0; } else menu(); }
@@ -227,7 +229,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b
   else if(d.tr){ save.set.track=d.tr; volume(); keep(true); sets(); S.sfx('tap'); S.preview(d.tr==='mix'?null:d.tr); } });
 function sets(){ for(const b of $$('#set [data-s]')) b.setAttribute('aria-checked',!!save.set[b.dataset.s]); for(const k of ['mv','sv']) $('#'+k).innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=save.set[k]?'f':''}"></i>`).join(''); $('#tracks').innerHTML=['mix',...S.JUKE].map(k=>`<button data-tr="${k}" aria-pressed="${save.set.track===k}">${S.trackName(k)}</button>`).join(''); }
 hud.addEventListener('pointerdown',e=>{ if(scr==='fight'&&pt(e).x<54+safe.l&&pt(e).y<54+safe.t){ stick.id=null; stick.dx=stick.dy=0; pause(true); } });
-addEventListener('resize',()=>{ if($('#ask').hidden) resize(); }); addEventListener('pagehide',()=>N.leaving()); document.addEventListener('visibilitychange',()=>{ S.hide(document.hidden); if(document.hidden) N.leaving(); if(document.hidden&&G) pause(true); }); for(const n of ['gesturestart','dblclick']) document.addEventListener(n,e=>e.preventDefault());
+document.fonts?.ready.then(tight); addEventListener('resize',()=>{ if($('#ask').hidden) resize(); }); addEventListener('pagehide',()=>N.leaving()); document.addEventListener('visibilitychange',()=>{ S.hide(document.hidden); if(document.hidden) N.leaving(); if(document.hidden&&G) pause(true); }); for(const n of ['gesturestart','dblclick']) document.addEventListener(n,e=>e.preventDefault());
 // lets the loading bar redraw between the heavy steps (the timer covers a hidden tab, where frames stop)
 const breathe=v=>{ LOAD(v); return new Promise(r=>{ const t=setTimeout(r,80); requestAnimationFrame(()=>setTimeout(()=>{ clearTimeout(t); r(); })); }); };
 async function boot(){ await breathe(.52); try{ await Promise.race([Promise.all([document.fonts.load('40px Bungee'),document.fonts.load('700 20px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))]); }catch(e){} await breathe(.6);

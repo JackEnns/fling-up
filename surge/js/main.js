@@ -25,16 +25,26 @@ function menu(){
   const d=FIGHTERS[cur], own=save.own[cur]; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString());
   $('#name').textContent=d.name; $('#tag').textContent=d.tag; $('#elm').innerHTML=ico(d.el)+EL[d.el].name+` <i>Level ${lvOf(cur)}, mastery ${M.mLevel(save.mx[cur])}</i>`;
   $('#bars').innerHTML=['Health','Power','Speed'].map((n,i)=>`<div><span>${n}</span><em style="--v:${d.bars[i]*20}%"></em></div>`).join('');
-  $('#moves').innerHTML=[['Tap',d.light],['Hold',d.heavy],['Surge',d.surge]].map(([a,b])=>`<div><span>${a}</span>${b}</div>`).join('');
   $('#desc').textContent=d.desc;
   $('#roster').innerHTML=ORDER.map(id=>{ const f=FIGHTERS[id],e=EL[f.el]; return `<button data-f="${id}" class="${id===cur?'on':''} ${save.own[id]?'':'lock'}" style="--c:${e.c};--cd:${e.dark}" aria-label="${f.name}, ${e.name}${save.own[id]?'':', locked'}"><img src="${pics[id]}" alt=""><u>${save.own[id]?ico(f.el,'#1d1426'):COIN}</u></button>`; }).join('');
   const rk=M.rankOf(save.rep); $('#chip').innerHTML=`<b>${save.name?esc(save.name):'Add your name'}</b><span style="color:${RANKS[rk].c}">${RANKS[rk].n}</span>${bar(M.rProg(save.rep),RANKS[rk].c)}`; $('#dotG').hidden=!M.giftReady(save)&&(!save.games||M.jobs(save).every(j=>j.done)||save.seen===M.day()); $('#dotF').hidden=!N.O.reqs.length;
   const p=$('#play'); p.innerHTML=own?'Fight':`Unlock ${COIN}${d.price}`; p.classList.toggle('poor',!own&&save.coins<d.price); $('#mode').innerHTML=own?`${MODES[save.set.mode].n}<small>${save.set.arena==='mix'?'Any place':ARENAS[save.set.arena].n}</small>`:`Try<small>Practice</small>`;
 }
+// every fighter, owned or not, with the real numbers
+const TOP=k=>Math.max(...ORDER.map(k)), HP=f=>f.hp*2;
+function locker(){
+  const d=FIGHTERS[cur], own=save.own[cur], up=1+LVSTEP*(lvOf(cur)-1), n=v=>Math.round(v).toLocaleString(), ml=M.mLevel(save.mx[cur]); $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString());
+  $('#lkg').innerHTML=ORDER.map(id=>{ const f=FIGHTERS[id],e=EL[f.el]; return `<button data-f="${id}" class="${id===cur?'on':''} ${save.own[id]?'':'lock'}" style="--c:${e.c}" aria-label="${f.name}${save.own[id]?'':', locked'}" aria-pressed="${id===cur}"><img src="${pics[id]}" alt=""></button>`; }).join('');
+  const st=(t,v,p)=>`<div><span>${t}</span><b>${v}</b><em style="--v:${Math.max(6,p*100)}%"></em></div>`, atk=(how,name,i)=>`<div><span>${how}</span><i>${n(d.dmg[i]*up)}</i><b>${name}</b></div>`;
+  $('#lki').innerHTML=`<div class="lkh"><h3>${d.name}</h3><span>${ico(d.el)}${EL[d.el].name}</span><em>${own?`Level ${lvOf(cur)}, mastery ${ml}`:save.coins>=d.price?'Ready to unlock':`${(d.price-save.coins).toLocaleString()} more coins`}</em></div><p class="note"><b>${d.tag}.</b> ${d.desc}</p>`
+    +`<div class="st">${st('Health',n(HP(d)*up),HP(d)/TOP(i=>HP(FIGHTERS[i])))}${st('Speed',d.spd.toFixed(1),(d.spd-4)/(TOP(i=>FIGHTERS[i].spd)-4))}${st('Reach',d.range.toFixed(1),d.range/TOP(i=>FIGHTERS[i].range))}</div><p class="note lkn"><b>Damage</b> if all of it hits one rival</p><div class="mv">${atk('Tap',d.light,0)}${atk('Hold',d.heavy,1)}${atk('Surge',d.surge,2)}</div><p class="note lkn">${DRIPS[cur].filter((o,i)=>M.hasDrip(save,cur,i)).length} of ${DRIPS[cur].length} outfits collected</p>`;
+  $('#lkb').innerHTML=own?`<button class="alt" data-go="shop">Outfits</button><button class="big" data-go="menu">Pick ${d.name}</button>`:`<button class="alt" data-try="1">Try it</button><button class="big ${save.coins<d.price?'poor':''}" data-get="1">Unlock ${COIN}${d.price}</button>`;
+}
+function unlock(){ const f=FIGHTERS[cur]; if(!buy(f.price,()=>{ save.own[cur]=1; save.cur=cur; })) return false; toast(`${f.name} joined your crew`); view.heroMove(); return true; }
 // how and where you play
 const MODES={ solo:{n:'Solo',d:'8 fighters. Last one standing wins.'}, duo:{n:'Duos',d:'4 teams of 2. You come back if your partner stays up.'}, twist:{n:'Twist',d:''}, train:{n:'Practice',d:'Dummies that never hit back. No coins or rep.'} };
 function modes(){ const m=save.set.mode, a=save.set.arena; const tw=M.twist(); MODES.twist.d=`Today: ${tw.n}. ${tw.d}.`; $('#mlist').innerHTML=Object.entries(MODES).map(([k,o])=>`<button class="item md ${k===m?'on':''}" data-m="${k}" aria-pressed="${k===m}"><b>${o.n}<small>${o.d}</small></b></button>`).join(''); $('#twn').textContent=m==='twist'?(save.tw===M.day()?"You already beat today's twist":"Your first twist win today pays 100 extra coins"):''; $('#alist').innerHTML=[['mix','Any place'],...Object.entries(ARENAS).map(([k,o])=>[k,o.n])].map(([k,n])=>`<button data-ar="${k}" aria-pressed="${k===a}">${n}</button>`).join(''); }
-const SCREENS=['menu','modes','shop','result','how','set','pause','goals','crew','acc','drop'];
+const SCREENS=['menu','locker','modes','shop','result','how','set','pause','goals','crew','acc','drop'];
 function show(s){ scr=s; document.body.dataset.s=s; for(const id of SCREENS) $('#'+id).hidden=id!==s; }
 function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function buy(cost,fn){ if(save.coins<cost){ S.sfx('no'); toast(`You need ${cost-save.coins} more coins. Play a match to earn some.`); return false; } save.coins-=cost; fn(); keep(); S.sfx('buy'); return true; }
@@ -47,7 +57,7 @@ function shop(){
   h+=`<p class="fair"><b>Fair fights</b> Levels and gear add up to a small edge, and every match gives your rivals the same level and as much gear as you.</p>`; $('#items').innerHTML=h;
 }
 function lay(){ // where the fighter stands on screen for each menu
-  const port=SCR.w/SCR.h<.85; if(['shop','goals','crew','acc'].includes(scr)) return port?{y:-.24}:{x:-.24}; if(scr==='result'||scr==='drop') return port?{y:-.1}:{x:-.2}; if(scr==='menu') return port?{x:.09,y:-.1}:{x:-.02,y:-.03}; return {}; }
+  const port=SCR.w/SCR.h<.85; if(['shop','locker','goals','crew','acc'].includes(scr)) return port?{y:-.24}:{x:-.24}; if(scr==='result'||scr==='drop') return port?{y:-.1}:{x:-.2}; if(scr==='menu') return port?{x:.09,y:-.1}:{x:-.02,y:-.03}; return {}; }
 
 /* ---------- match ---------- */
 let tips=null, tal=null, lastDodge=0;
@@ -98,13 +108,13 @@ function crew(state){ const F=N.O, el=$('#citems'); $('#cbtns').hidden=!N.CAN; $
 async function openCrew(){ pick=null; show('crew'); crew(); if(N.CAN&&save.name) try{ await N.friends(); }catch(e){ if(scr==='crew') crew(N.why(e)+'.'); } }
 
 /* ---------- account ---------- */
-function account(){ const on=N.signedIn(), u=N.O.user; $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString()); $('#anote').textContent=!N.CAN?NOTLIVE:on?`Signed in${u.email?' as '+u.email:''}. Your progress is saved online.`:'You are playing as a guest. Sign in to keep your progress if you change phones.'; $('#aname').textContent=save.name||'No username yet'; $('#anm').textContent=save.name?'Change':'Pick one'; $('#anm').hidden=!N.CAN; $('#guest').hidden=!N.CAN||on; $('#member').hidden=!N.CAN||!on; $('#del').hidden=!N.CAN||!(on||save.name); $('#del').textContent=armed==='del'?'Tap again to delete everything forever':'Delete my account and progress'; }
-function openAcc(){ armed=''; show('acc'); account(); if(N.CAN) N.init().catch(()=>{}); } // loads early so the Google window can open right on the tap
+function account(fail){ const on=N.signedIn(), u=N.O.user, off=fail===true&&N.who(), wait=N.CAN&&!u&&N.known()&&(fail!==true||!!off); $$('.coins b').forEach(b=>b.textContent=save.coins.toLocaleString()); $('#anote').textContent=!N.CAN?NOTLIVE:on?`Signed in${u.email?' as '+u.email:''}. Your progress is saved online.`:wait?(off?`Signed in as ${off}. No connection right now, so your progress is saving on this device.`:N.who()?`Signed in as ${N.who()}. Connecting...`:'Checking your account...'):N.O.lost?`Your browser signed you out of ${N.O.lost}. Sign in again to get back to it.`:'You are playing as a guest. Sign in to keep your progress if you change phones.'; $('#aname').textContent=save.name||'No username yet'; $('#anm').textContent=save.name?'Change':'Pick one'; $('#anm').hidden=!N.CAN; $('#guest').hidden=!N.CAN||on||wait; $('#member').hidden=!N.CAN||!on; $('#del').hidden=!N.CAN||!(on||save.name); $('#del').textContent=armed==='del'?'Tap again to delete everything forever':'Delete my account and progress'; }
+function openAcc(){ armed=''; show('acc'); account(); if(N.CAN) N.init().catch(()=>{ if(scr==='acc') account(true); }); } // loads early so the Google window can open right on the tap
 // typing happens in an upright sheet, so the keyboard and the text always face the same way
 let askGo=null; function ask({title,note='',f,ok,go}){ $('#askT').textContent=title; $('#askN').textContent=note; $('#askF').innerHTML=f.map(o=>`<label>${o.l}<input name="${o.k}" type="${o.t||'text'}" value="${esc(o.v||'')}" autocomplete="${o.ac||'off'}" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="${o.max||120}"></label>`).join('')+(save.age?'':'<label class="ck"><input type="checkbox" name="age">I am 13 or older</label>'); $('#askE').textContent=''; $('#askOk').textContent=ok; askGo=go; $('#ask').hidden=false; $('#ask input').focus(); }
 function unask(){ document.activeElement?.blur?.(); $('#ask').hidden=true; askGo=null; setTimeout(resize,350); resize(); }
 $('#ask').addEventListener('submit',async e=>{ e.preventDefault(); const F=e.target, v=Object.fromEntries(new FormData(F)), go=askGo, b=$('#askOk'), t=b.textContent; if(b.disabled||!go) return; if(!save.age){ if(!v.age){ $('#askE').textContent='Accounts are for players 13 and older'; return; } save.age=1; keep(true); } b.disabled=true; b.textContent='One sec...'; $('#askE').textContent=''; try{ await go(v); if(askGo===go) unask(); S.sfx('ping'); }catch(x){ console.warn(x?.code||x?.message); $('#askE').textContent=N.why(x); S.sfx('no'); } b.disabled=false; b.textContent=t; });
-const refresh=()=>{ if(G) return; if(!FIGHTERS[cur]||cur!==save.cur&&save.own[save.cur]&&scr!=='menu') cur=save.cur; if(scr==='menu'){ hero(); menu(); } else if(scr==='crew') crew(); else if(scr==='acc') account(); };
+const refresh=()=>{ if(G) return; if(!FIGHTERS[cur]||cur!==save.cur&&save.own[save.cur]&&scr!=='menu'&&scr!=='locker') cur=save.cur; if(scr==='menu'){ hero(); menu(); } else if(scr==='locker'){ hero(); locker(); } else if(scr==='crew') crew(); else if(scr==='acc') account(); };
 const askName=then=>ask({title:save.name?'Change username':'Pick a username',note:"Friends can see it. Don't use your real name.",f:[{k:'n',l:'Username',v:save.name,max:16}],ok:'Save',go:async v=>{ await N.setName(v.n.trim()); toast(`You are now ${save.name}`); then?.(); }});
 const askAdd=v=>ask({title:'Add a friend',f:[{k:'n',l:'Their username',v,max:16}],ok:'Send',go:async v=>{ const r=await N.add(v.n.trim()); toast(r==='friends'?`You and ${v.n.trim()} are friends`:`Request sent to ${v.n.trim()}`); crew(); }});
 const askEmail=(title,ok,ac,fn)=>ask({title,f:[{k:'em',l:'Email',t:'email',ac:'email'},{k:'pw',l:'Password',t:'password',ac}],ok,go:v=>fn(v.em.trim(),v.pw)});
@@ -186,12 +196,13 @@ const spin={v:0,id:null}; hud.addEventListener('pointerdown',e=>{ if(G) return; 
 function resize(){ if(!view) return; fit(); safe=SCR.safe; DPR=Math.min(2.5,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); }
 let pics={};
 document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.start(); const d=b.dataset;
-  if(d.f){ cur=d.f; tryDrip=null; if(save.own[cur]){ save.cur=cur; keep(); } S.sfx('tap'); hero(); menu(); }
-  else if(b.id==='play'){ const f=FIGHTERS[cur]; if(save.own[cur]) fight(); else if(buy(f.price,()=>{ save.own[cur]=1; save.cur=cur; })){ toast(`${f.name} joined your crew`); view.heroMove(); menu(); } }
+  if(d.f){ cur=d.f; tryDrip=null; if(save.own[cur]){ save.cur=cur; keep(); } S.sfx('tap'); hero(); if(scr==='locker'){ locker(); $('#lki').scrollTop=0; } else menu(); }
+  else if(d.get){ if(unlock()) locker(); } else if(d.try) fight('train');
+  else if(b.id==='play'){ if(save.own[cur]) fight(); else if(unlock()) menu(); }
   else if(b.id==='mode'){ if(!save.own[cur]) fight('train'); else { S.sfx('open'); modes(); show('modes'); } } else if(d.m){ save.set.mode=d.m; keep(true); S.sfx('tap'); modes(); } else if(d.ar){ save.set.arena=d.ar; played=false; keep(true); S.sfx('tap'); modes(); }
   else if(d.gift){ const c=M.gift(save); if(c){ keep(); S.sfx('buy'); toast(`${c} coins added`); $$('.coins b').forEach(q=>q.textContent=save.coins.toLocaleString()); } goals(); }
   else if(b.id==='again') fight(); else if(d.a){ S.sfx('tap'); if(d.busy) return; b.dataset.busy=1; Promise.resolve().then(()=>ACT[d.a](d.id)).catch(x=>{ console.warn(x?.code||x?.message); const m=N.why(x); if(m) toast(m); }).finally(()=>delete b.dataset.busy); }
-  else if(d.go){ S.sfx(d.go==='menu'?'back':'open'); if(d.go==='menu') home(); else if(d.go==='shop'){ tab='drip'; shop(); show('shop'); } else if(d.go==='goals'){ gt='jobs'; save.seen=M.day(); keep(true); goals(); show('goals'); } else if(d.go==='crew') openCrew(); else if(d.go==='acc') openAcc(); else { if(d.go==='set') sets(); show(d.go); } }
+  else if(d.go){ S.sfx(d.go==='menu'?'back':'open'); if(d.go==='menu') home(); else if(d.go==='shop'){ tab='drip'; shop(); show('shop'); } else if(d.go==='goals'){ gt='jobs'; save.seen=M.day(); keep(true); goals(); show('goals'); } else if(d.go==='locker'){ locker(); show('locker'); $('#lki').scrollTop=0; } else if(d.go==='crew') openCrew(); else if(d.go==='acc') openAcc(); else { if(d.go==='set') sets(); show(d.go); } }
   else if(d.gt){ gt=d.gt; S.sfx('tap'); goals(); $('#gitems').scrollTop=0; }
   else if(b.id==='wear'){ cur=save.cur=got.id; save.drip[cur]=got.i; keep(); S.sfx('wear'); drop(); } else if(b.id==='skip'){ S.sfx('tap'); drop(); } else if(b.id==='askX') unask();
   else if(b.id==='resume') pause(false); else if(b.id==='quit') home();

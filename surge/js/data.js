@@ -16,25 +16,26 @@ export const ICON = {
   ice:'M12 0l4 7 7 1-5 5 2 8-8-3-8 3 2-8-5-5 7-1z',
   wind:'M2 8h12a3 3 0 1 0-3-3h-2a5 5 0 1 1 5 6H2zm0 5h17a4 4 0 1 1-4 5h3a1 1 0 1 0 1-2H2z',
 };
+// dmg = most damage the tap, charged and Surge attacks do to one rival (from tools/damage.mjs), shown in the locker
 export const FIGHTERS = {
   cinder:{ name:'Cinder', el:'fire', price:0, pow:1.42, duo:1.64, hp:1000, spd:5.3, big:1, style:'throw',
     tag:'Lights up the block', light:'Flame Fan', heavy:'Fireball', surge:'Heatwave',
-    desc:'Burns up close. Charge a fireball that leaves the street on fire.', range:7, cd:.55, bars:[3,4,3] },
+    desc:'Burns up close. Charge a fireball that leaves the street on fire.', range:7, cd:.55, dmg:[290,535,610], bars:[3,4,3] },
   rip:{ name:'Rip', el:'water', price:0, pow:1.13, duo:1.07, hp:1050, spd:5.2, big:1, style:'sweep',
     tag:'Too smooth to catch', light:'Splash Stream', heavy:'Wave Rider', surge:'Riptide',
-    desc:'Steady stream from a distance. The big wave shoves everyone back.', range:8.5, cd:.62, bars:[3,3,4] },
+    desc:'Steady stream from a distance. The big wave shoves everyone back.', range:8.5, cd:.62, dmg:[217,232,305], bars:[3,3,4] },
   jolt:{ name:'Jolt', el:'volt', price:0, pow:0.8, duo:0.67, hp:860, spd:5.7, big:.96, style:'point',
     tag:'Blink and you missed it', light:'Spark Shot', heavy:'Chain Zap', surge:'Thunderstrike',
-    desc:'Fast, fragile and deadly. Charged zaps jump between enemies.', range:9.2, cd:.6, bars:[2,5,5] },
+    desc:'Fast, fragile and deadly. Charged zaps jump between enemies.', range:9.2, cd:.6, dmg:[80,152,212], bars:[2,5,5] },
   slab:{ name:'Slab', el:'earth', price:500, pow:0.96, duo:1.03, hp:1430, spd:4.7, big:1.18, style:'slam',
     tag:'Moves for nobody', light:'Rock Toss', heavy:'Street Breaker', surge:'Quake Drop',
-    desc:'Huge and hard to stop. The charged slam leaves a wall behind.', range:6.4, cd:.78, bars:[5,4,2] },
+    desc:'Huge and hard to stop. The charged slam leaves a wall behind.', range:6.4, cd:.78, dmg:[165,226,293], bars:[5,4,2] },
   nix:{ name:'Nix', el:'ice', price:800, pow:1.22, duo:1.26, hp:960, spd:5.2, big:1, style:'throw',
     tag:'Coldest on the corner', light:'Shard Flick', heavy:'Ice Lance', surge:'Cold Snap',
-    desc:'Slows everything down. Lances go straight through a crowd.', range:9, cd:.6, bars:[3,4,4] },
+    desc:'Slows everything down. Lances go straight through a crowd.', range:9, cd:.6, dmg:[201,262,296], bars:[3,4,4] },
   zeph:{ name:'Zeph', el:'wind', price:1200, pow:1.09, duo:1.14, hp:900, spd:6.0, big:.98, style:'spin',
     tag:'Gone before you look', light:'Air Disc', heavy:'Gust Kick', surge:'Cyclone',
-    desc:'Quickest feet in the city. Discs come back and hit twice.', range:7.2, cd:.66, bars:[2,3,5] },
+    desc:'Quickest feet in the city. Discs come back and hit twice.', range:7.2, cd:.66, dmg:[214,202,531], bars:[2,3,5] },
 };
 export const ORDER = Object.keys(FIGHTERS);
 // Fusions: what a charged attack does once you have stolen a second element

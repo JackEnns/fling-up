@@ -6,19 +6,24 @@ const EMU=location.hostname==='localhost'&&/[?&]emu\b/.test(location.search); //
 export const CAN=EMU||/^(www\.)?playflingup\.com$/.test(location.hostname);
 const CFG={apiKey:'AIzaSyDlcQuGubL34b4bHv-OMKCSroriQBm1Az0',authDomain:'fling-up.firebaseapp.com',projectId:EMU?'demo-surge':'fling-up',storageBucket:'fling-up.firebasestorage.app',messagingSenderId:'777977752286',appId:'1:777977752286:web:be978812aec691817f704f'};
 export const O={ready:false,user:null,busy:false,base:null,list:null,reqs:[],at:0}; let M=null, starting=null, s=null, store=()=>{}, changed=()=>{};
-const FLAG='surge.on', BASE='surge.sync'; // FLAG: this device has used online before. BASE: the last cloud save it saw
+const FLAG='surge.on', BASE='surge.sync', WHO='surge.who'; // WHO: the account signed in on this device, so it can show before connecting
+// FLAG: this device has used online before. BASE: the last cloud save it saw
 export const MAX=50;
 const err=m=>Object.assign(new Error(m),{say:m});
 const BAD=['fuck','fuk','shit','bitch','cunt','dick','cock','pussy','nigg','fag','slut','whore','rape','porn','penis','vagina','hitler','nazi','kkk','retard','twat','wank','bastard','asshole','tits','jizz','kys','sex'];
 export function nameErr(n){ if(!/^[A-Za-z0-9_]{3,16}$/.test(n)) return 'Use 3 to 16 letters, numbers or _ with no spaces'; const t=n.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/_/g,''); return BAD.some(b=>t.includes(b))?'Please pick a different name':''; }
 export function why(e){ if(e?.say) return e.say; const c=(e?.code||'')+' '+(e?.message||''); if(/popup-closed|cancelled-popup/.test(c)) return ''; if(/popup-blocked/.test(c)) return 'Your browser blocked the sign-in window. Allow pop-ups and try again.'; if(/weak-password/.test(c)) return 'Password needs at least 6 characters'; if(/already-in-use/.test(c)) return 'That email already has an account. Tap Sign in.'; if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return 'Wrong email or password'; if(/invalid-email/.test(c)) return 'That email does not look right'; if(/too-many-requests/.test(c)) return 'Too many tries. Wait a few minutes.'; if(/network|offline|unavailable|fetch|import/i.test(c)) return 'No internet connection'; return 'Something went wrong. Try again.'; }
 export const signedIn=()=>!!O.user&&!O.user.isAnonymous;
+const get=k=>{ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } };
+export const who=()=>get(WHO), known=()=>!!get(FLAG); // known: this device was online before, so an account may still be connecting
+// notes the signed-in account, and asks the browser not to clear it when space runs low
+function remember(){ O.user=M.auth.currentUser; if(!signedIn()) return; O.lost=''; try{ localStorage.setItem(WHO,O.user.email||'your account'); }catch(e){} try{ navigator.storage?.persist?.().catch(()=>{}); }catch(e){} }
 const D=(...p)=>M.FS.doc(M.db,...p), me=()=>O.user.uid;
 export function setup(save,st,ch){ s=save; store=st; changed=ch; try{ O.base=JSON.parse(localStorage.getItem(BASE)); }catch(e){} if(CAN&&localStorage.getItem(FLAG)) init().catch(()=>{}); }
 export function init(){ if(!CAN) return Promise.reject(err('Accounts work on the real website, not in this preview')); if(starting) return starting;
   starting=(async()=>{ const u=f=>new URL('../../fb/'+f,import.meta.url).href, [A,AU,FS]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore-lite.js'].map(f=>import(u(f))));
     if(!M){ const app=A.initializeApp(CFG,'surge'), auth=AU.getAuth(app), db=FS.getFirestore(app); if(EMU){ AU.connectAuthEmulator(auth,'http://localhost:9099',{disableWarnings:true}); FS.connectFirestoreEmulator(db,'localhost',8085); } M={A,AU,FS,auth,db}; }
-    await M.auth.authStateReady(); if(!M.auth.currentUser) await M.AU.signInAnonymously(M.auth); O.user=M.auth.currentUser; try{ localStorage.setItem(FLAG,'1'); }catch(e){} await pull(); O.ready=true; changed(); return O; })();
+    await M.auth.authStateReady(); if(!M.auth.currentUser) await M.AU.signInAnonymously(M.auth); remember(); if(!signedIn()&&who()) O.lost=who(); changed(); try{ localStorage.setItem(FLAG,'1'); }catch(e){} await pull(); O.ready=true; changed(); return O; })();
   starting.catch(()=>{ starting=null; }); return starting; }
 
 /* ---------- cloud save ---------- */
@@ -31,7 +36,7 @@ async function pull(how){ const base=how==='switch'?null:O.base, uid=me(), at=Da
   if(cloud&&(how==='switch'||cloud.at!==base?.at)) merge(s,cloud,how,base); s.name=name; setBase({at,coins:sent.coins}); O.pushed=Date.now(); O.dirty=false; store(true); await card(); }
 let queue=Promise.resolve(); const line=f=>(queue=queue.catch(()=>{}).then(f)); // one cloud job at a time
 export const sync=how=>line(()=>pull(how)).then(()=>changed());
-export function later(){ O.dirty=true; if(!O.ready||O.busy) return; if(Date.now()-(O.pushed||0)>60000) sync().catch(()=>{}); }
+export function later(){ O.dirty=true; if(!O.ready&&CAN&&known()) return void init().catch(()=>{}); if(!O.ready||O.busy) return; if(Date.now()-(O.pushed||0)>60000) sync().catch(()=>{}); }
 export function leaving(){ if(O.ready&&O.dirty&&!O.busy) sync().catch(()=>{}); }
 let cardWas=''; async function card(){ if(!s.name) return; const c={n:s.name,r:Math.min(1e6,Math.round(s.rep||0)),w:Math.min(1e6,s.wins||0),k:Math.min(1e6,s.kos||0),c:s.cur,d:Math.min(7,s.drip[s.cur]||0),m:ORDER.reduce((a,i)=>a+mLevel(s.mx[i]),0)}, j=JSON.stringify(c)+me(); if(j===cardWas) return; await M.FS.setDoc(D('ss_cards',me()),{...c,t:M.FS.serverTimestamp()}); cardWas=j; }
 
@@ -43,14 +48,14 @@ export async function setName(n){ const bad=nameErr(n); if(bad) throw err(bad); 
 /* ---------- sign in ---------- */
 async function wipeGuest(){ const a=O.user; if(!a?.isAnonymous) return; await friends(true).catch(()=>{}); await erase(); }
 async function into(cred){ // guest moves into an account that already exists
-  O.busy=true; const keep=s.name; try{ await wipeGuest(); cardWas=''; O.list=null; O.reqs=[]; s.name=''; await M.AU.signInWithCredential(M.auth,cred); O.user=M.auth.currentUser; await line(()=>pull('switch')); if(!s.name&&keep) await setName(keep).catch(()=>{}); } finally{ O.busy=false; } changed(); }
-export async function google(){ if(!O.ready){ await init(); throw err('Connected. Tap it once more.'); } const p=new M.AU.GoogleAuthProvider(); try{ await M.AU.linkWithPopup(O.user,p); O.user=M.auth.currentUser; await sync().catch(()=>{}); return 'new'; }catch(e){ if(e?.code==='auth/credential-already-in-use'){ const c=M.AU.GoogleAuthProvider.credentialFromError(e); if(c){ await into(c); return 'old'; } } throw e; } }
+  O.busy=true; const keep=s.name; try{ await wipeGuest(); cardWas=''; O.list=null; O.reqs=[]; s.name=''; await M.AU.signInWithCredential(M.auth,cred); remember(); await line(()=>pull('switch')); if(!s.name&&keep) await setName(keep).catch(()=>{}); } finally{ O.busy=false; } changed(); }
+export async function google(){ if(!O.ready){ await init(); throw err('Connected. Tap it once more.'); } const p=new M.AU.GoogleAuthProvider(); try{ await M.AU.linkWithPopup(O.user,p); remember(); await sync().catch(()=>{}); return 'new'; }catch(e){ if(e?.code==='auth/credential-already-in-use'){ const c=M.AU.GoogleAuthProvider.credentialFromError(e); if(c){ await into(c); return 'old'; } } throw e; } }
 const chk=(em,pw)=>{ if(!/^\S+@\S+\.\S+$/.test(em)) throw err('Type your email'); if(pw!=null&&pw.length<6) throw err('Password needs at least 6 characters'); };
-export async function emailNew(em,pw){ chk(em,pw); await init(); await M.AU.linkWithCredential(O.user,M.AU.EmailAuthProvider.credential(em,pw)); O.user=M.auth.currentUser; await sync().catch(()=>{}); }
+export async function emailNew(em,pw){ chk(em,pw); await init(); await M.AU.linkWithCredential(O.user,M.AU.EmailAuthProvider.credential(em,pw)); remember(); await sync().catch(()=>{}); }
 export async function emailIn(em,pw){ chk(em,pw); await init(); // check the password on the side first, so a typo never touches the guest's progress
   const app=M.A.initializeApp(CFG,'surge-check'+Date.now()), au=M.AU.initializeAuth(app,{persistence:M.AU.inMemoryPersistence}); if(EMU) M.AU.connectAuthEmulator(au,'http://localhost:9099',{disableWarnings:true}); try{ await M.AU.signInWithEmailAndPassword(au,em,pw); } finally{ M.A.deleteApp(app).catch(()=>{}); } await into(M.AU.EmailAuthProvider.credential(em,pw)); }
 export async function forgot(em){ chk(em); await init(); await M.AU.sendPasswordResetEmail(M.auth,em); }
-const reset=()=>{ for(const k of [FLAG,BASE]) localStorage.removeItem(k); const f=fresh(); f.set=s.set; f.age=s.age; localStorage.setItem('surge.v1',JSON.stringify(f)); };
+const reset=()=>{ for(const k of [FLAG,BASE,WHO]) localStorage.removeItem(k); const f=fresh(); f.set=s.set; f.age=s.age; localStorage.setItem('surge.v1',JSON.stringify(f)); };
 export async function signOut(){ await sync(); O.busy=true; try{ await M.AU.signOut(M.auth); }catch(e){ O.busy=false; throw e; } reset(); }
 
 /* ---------- friends ---------- */

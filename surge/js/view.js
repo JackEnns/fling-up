@@ -6,14 +6,14 @@ import { FX, COL } from './fx.js';
 import { City } from './city.js';
 import { Map2 } from './map.js';
 import * as S from './audio.js';
-import { SCR } from './screen.js';
+import { SCR, Pace } from './screen.js';
 const R=Math.random, V=new T.Vector3(), V2=new T.Vector3();
 
 export class View {
   constructor(canvas,arena='block'){
     this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); this.r.shadowMap.enabled=true; this.r.shadowMap.type=T.PCFShadowMap;
-    this.s=new T.Scene(); this.cam=new T.PerspectiveCamera(38,1,.5,260); this.cap=matchMedia('(pointer:coarse)').matches?1.75:2;
-    const sun=this.sun=new T.DirectionalLight('#ffd9a0',2.7); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60}); sun.shadow.bias=-.002; sun.shadow.normalBias=.04; this.hemi=new T.HemisphereLight('#ffdcec','#7a4f9a',1.75); this.s.add(sun,sun.target,this.hemi);
+    this.s=new T.Scene(); this.cam=new T.PerspectiveCamera(38,1,.5,260); this.pace=new Pace(matchMedia('(pointer:coarse)').matches?[2.5,2.1,1.75,1.5]:[2,1.75,1.5,1.25]); this.cap=this.pace.cap;
+    const sun=this.sun=new T.DirectionalLight('#ffd9a0',2.7); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60}); sun.shadow.bias=-.002; sun.shadow.normalBias=.04; this.hemi=new T.HemisphereLight('#ffdcec','#7a4f9a',1.75); this.s.add(sun,sun.target,this.hemi);
     this.setArena(arena); this.fx=new FX(this.s); this.fx.cam=this.cam; this.rigs=new Map(); this.shake=0; this.zoom=1; this.look=new T.Vector3(); this.dmg=[]; this.feed=[]; this.pops=[];
     const B=this.B={}, mats={}; const sh=(g,c,o={})=>new T.Mesh(g,mats[c+(o.e??.55)]||(mats[c+(o.e??.55)]=new T.MeshToonMaterial({color:c,emissive:c,emissiveIntensity:o.e??.55}))); this.sh=sh;
     B.make={ fire:()=>sh(G.sph(.2),'#ffc23e',{e:1}), fireball:()=>sh(G.sph(.42),'#ff9a1f',{e:1}), water:()=>sh(G.sph(.21),'#4dc4ff'), volt:()=>{ const m=sh(G.gem(.2),'#fff27a',{e:1}); m.scale.set(.6,.6,2.6); return m; }, earth:()=>sh(G.rock(.36),'#a39680',{e:.15}), ice:()=>{ const m=sh(G.gem(.17),'#bff3ff',{e:.7}); m.scale.set(.7,.7,2.2); return m; }, lance:()=>{ const m=sh(G.gem(.32),'#d8f9ff',{e:.8}); m.scale.set(.7,.7,3.4); return m; },
@@ -30,6 +30,7 @@ export class View {
   }
   // swap the place you fight in; done between screens because it takes a moment
   setArena(k){ if(this.city?.kind===k) return; this.city?.dispose(); this.city=new City(this.s,new Map2(k)); const L=this.city.look; this.sun.color.set(L.sun[0]); this.sun.intensity=L.sun[1]; this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity=L.hemi[2]; if(this.warmed){ this.warmed=false; this.warm(); } }
+  sharpen(){ const p=this.pace, n=p.low?1024:2048, s=this.sun.shadow; this.cap=p.cap; this.fx.q=p.low?.6:1; if(s.mapSize.x!==n){ s.mapSize.set(n,n); s.map?.dispose(); s.map=null; } this.resize(); }
   resize(){ const w=SCR.w,h=SCR.h; this.w=w; this.h=h; this.r.setPixelRatio(Math.min(devicePixelRatio||1,this.cap)); this.r.setSize(w,h,false); this.cam.aspect=w/h; this.cam.updateProjectionMatrix(); }
   /* ---------- menu ---------- */
   hero(id,drip,gear){ if(this.H) this.H.dispose(); this.H=new Rig(id,drip,gear,true); this.H.g.position.set(0,.37,2); this.s.add(this.H.g); this.podM.color.set(EL[this.H.def.el].c); this.H.squash=.25; this.fx.ring(0,2,2.6,this.H.def.el,.5,.35,.4); }
@@ -42,7 +43,7 @@ export class View {
     this.cam.position.set(Math.sin(t*.25)*.35,1.75,2+d); this.cam.lookAt(0,1.55,2); this.cam.setViewOffset(this.w,this.h,-cx*this.w,-cy*this.h,this.w,this.h); this.cam.updateProjectionMatrix(); this.sun.position.set(6,11,14); this.sun.target.position.set(0,0,0); this.sun.target.updateMatrixWorld(); this.city.ring(null); this.aim.visible=this.you.visible=this.pal.visible=false;
     this.fx.update(dt); uTime.value+=dt; this.r.render(this.s,this.cam);
   }
-  portraits(ids,size=176){ // small head shots for the roster
+  portraits(ids,size=300){ // small head shots for the roster
     const out={}, s=new T.Scene(), c=new T.PerspectiveCamera(20,1,.1,40), l=new T.DirectionalLight('#ffe2b8',2.8); l.position.set(3,5,6); s.add(l,new T.HemisphereLight('#ffe6f0','#7a4f9a',1.9)); const pr=this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(size,size,false); this.r.setClearColor(0,0); const cv=document.createElement('canvas'); cv.width=cv.height=size;
     for(const id of ids){ const r=new Rig(id,0,{},true); r.g.scale.setScalar(1); s.add(r.g); for(let i=0;i<30;i++) r.update(1/30,{hero:1}); r.g.rotation.y=.35; c.position.set(0,1.95,5.2); c.lookAt(0,1.82,0); this.r.clear(); this.r.render(s,c); const x=cv.getContext('2d'); x.clearRect(0,0,size,size); x.drawImage(this.r.domElement,0,0,size,size); out[id]=cv.toDataURL(); r.dispose(); }
     this.r.setPixelRatio(pr); this.resize(); return out; }

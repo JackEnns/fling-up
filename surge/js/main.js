@@ -58,7 +58,7 @@ function curtain(k,fn){ if(busy) return; if(view.city.kind===k) return fn(); bus
 function where(){ const a=save.set.arena; if(ARENAS[a]) return a; const L=Object.keys(ARENAS), now=view.city.kind; if(!played) return now; const o=L.filter(k=>k!==now); return o[Math.random()*o.length|0]; }
 const fight=mode=>curtain(where(),()=>go(MODES[mode]?mode:save.set.mode));
 function go(mode){
-  S.start(); res=null; if(!save.own[cur]&&mode!=='train') return; played=true; tryDrip=null; view.vib=save.set.vib; tal=M.tally(); lastDodge=0; let g=null; g=G=new Game({me:{id:cur,drip:save.drip[cur]||0,gear:save.gear,lv:lvOf(cur)},skill:save.skill,mode,arena:view.city.kind,twist:mode==='twist'?M.twist().k:null,ev:(k,...a)=>{ if(g&&!res) count(g,k,a); view.event(k,...a); }}); if(mode==='train') G.t=-.9; view.begin(G); show('fight'); countN=9; acc=0; S.setMode('fight'); tips=save.games<2||mode==='train'?{i:0,t:0}:null; stick.id=atk.id=null; atk.on=false; big('',0); }
+  S.start(); res=null; if(!save.own[cur]&&mode!=='train') return; played=true; tryDrip=null; view.vib=save.set.vib; tal=M.tally(); lastDodge=0; let g=null; g=G=new Game({me:{id:cur,drip:save.drip[cur]||0,gear:save.gear,lv:lvOf(cur)},skill:save.skill,mode,arena:view.city.kind,twist:mode==='twist'?M.twist().k:null,ev:(k,...a)=>{ if(g&&!res) count(g,k,a); view.event(k,...a); }}); if(mode==='train') G.t=-.9; if(view.pace.fresh()) view.sharpen(); view.begin(G); show('fight'); countN=9; acc=0; S.setMode('fight'); tips=save.games<2||mode==='train'?{i:0,t:0}:null; stick.id=atk.id=null; atk.on=false; big('',0); }
 function hooks(){
   view.onSurge=f=>{ const e=$('#banner'); $('#banner b').textContent=FIGHTERS[f.id].surge; $('#banner img').src=pics[f.id]; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
   view.onSteal=el=>{ big(`${EL[el].name} stolen`,1.6,EL[el].c,fuseKey(G.me.el,el) in FUSE?`Charged attack is now ${fuseName(G.me.el,el)}`:`Charged attack hits even harder`); if(tips) tips.i=Math.max(tips.i,4); };
@@ -68,7 +68,7 @@ function finish(place,delay){ if(res) return; const me=G.me, win=place===1; tal.
 // earned outfits get their own moment before the results
 let queue=[], got=null;
 function drop(){ got=queue.shift(); if(!got){ result(); return; } const o=DRIPS[got.id][got.i], f=FIGHTERS[got.id], own=save.own[got.id]; view.hero(got.id,got.i,save.gear); setEl(got.id); view.heroMove(); show('drop'); S.duck(); S.sfx('unlock'); if(save.set.vib) try{ navigator.vibrate?.([30,40,30,40,80]) }catch(e){} $('#dn').textContent=o.n; $('#dd').textContent=o.r?'You are a Legend. Every fighter now has this outfit.':`${o.f?FEATS[o.f].n+'! ':''}A new outfit for ${f.name}${own?'':'. Unlock '+f.name+' to wear it'}.`; $('#wear').hidden=!own; $('#skip').textContent=own?'Later':'Nice'; }
-function result(){ const r=res; hero(); show('result'); const w=r.place===1; $('#share').hidden=!N.CAN; $('#rt').textContent=w?(r.duo?'Last team standing':'Last one standing'):r.place<=(r.duo?2:3)?'So close':'Knocked out'; $('#rp').innerHTML=`${r.place}<sup>${['st','nd','rd'][r.place-1]||'th'}</sup>`; $('#rs').innerHTML=`<div><b>${r.kos}</b>KOs</div><div><b>${r.dealt.toLocaleString()}</b>Damage</div><div><b>+${r.coins+r.extra}</b>Coins</div>`;
+function result(){ const r=res; hero(); show('result'); if(APPLE&&view.pace.held&&!held){ held=true; setTimeout(()=>toast('Low Power Mode slows the game. Turn it off for smoother play'),1800); } const w=r.place===1; $('#share').hidden=!N.CAN; $('#rt').textContent=w?(r.duo?'Last team standing':'Last one standing'):r.place<=(r.duo?2:3)?'So close':'Knocked out'; $('#rp').innerHTML=`${r.place}<sup>${['st','nd','rd'][r.place-1]||'th'}</sup>`; $('#rs').innerHTML=`<div><b>${r.kos}</b>KOs</div><div><b>${r.dealt.toLocaleString()}</b>Damage</div><div><b>+${r.coins+r.extra}</b>Coins</div>`;
   const k=M.rankOf(save.rep), ml=M.mLevel(save.mx[cur]); $('#rg').innerHTML=`<div><span>${RANKS[k].n}</span><em>+${r.rep} rep</em>${bar(M.rProg(save.rep),RANKS[k].c)}</div><div><span>${FIGHTERS[cur].name} mastery ${ml}</span><em>+${r.xp}</em>${bar(M.mProg(save.mx[cur]),'var(--el)')}</div>`;
   const L=r.notes, q=SCR.h<=520?2:3, m=L.length>q?q-1:q; const next=ORDER.find(i=>!save.own[i]); $('#rn').innerHTML=L.length?L.slice(0,m).map(n=>`<span>${n.t} <b>+${n.c}</b></span>`).join('')+(L.length>m?`<span>and ${L.length-m} more <b>+${L.slice(m).reduce((a,n)=>a+n.c,0)}</b></span>`:''):next?`<span>${save.coins>=FIGHTERS[next].price?`You can unlock ${FIGHTERS[next].name} now`:`${FIGHTERS[next].price-save.coins} more coins to unlock ${FIGHTERS[next].name}`}</span>`:''; if(L.some(n=>n.rank||n.m)) S.sfx('level'); else if(L.length) S.sfx('coin'); }
 
@@ -177,13 +177,13 @@ function drawHud(dt){
 function pause(p){ if(scr!=='fight'&&scr!=='pause') return; paused=p; show(p?'pause':'fight'); }
 
 /* ---------- loop ---------- */
-const STEP=1/60; let slowN=0, fN=0;
+const STEP=1/60; let held=false; const APPLE=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
 function loop(now){ requestAnimationFrame(loop); const raw=Math.min(.1,(now-last)/1000||.016); last=now; const real=Math.min(.05,raw); if(document.hidden) return;
-  if(G){ if(paused) return; if(raw>.027&&raw<.09) slowN+=1; if(++fN>150){ if(slowN>90&&view.cap>1){ view.cap-=.34; view.fx.q=Math.max(.5,view.fx.q-.2); view.resize(); } fN=slowN=0; }
+  if(G){ if(paused) return; if(view.pace.add(raw)) view.sharpen();
     const k=view.scale(real), dt=real*k; if(G.me.alive) input(); acc=Math.min(acc+dt,.1); while(acc>=STEP){ G.mark(); G.step(STEP); acc-=STEP; } G.blend=acc/STEP; if(!res&&!G.train&&G.out(G.me)) finish(G.me.place||1,2100); if(G.ring.r<12) S.setMode('final'); view.frame(dt,real,{on:atk.on,man:atk.man}); drawHud(real); }
   else { hx.setTransform(1,0,0,1,0,0); if(hud.dirty!==0){ hx.clearRect(0,0,hud.width,hud.height); } view.menu(real,{...lay(),dance:scr==='result'&&res&&res.place===1,spin:spin.v}); if(!spin.id) spin.v*=Math.exp(-2*real); } }
 const spin={v:0,id:null}; hud.addEventListener('pointerdown',e=>{ if(G) return; S.start(); spin.id=e.pointerId; spin.x=pt(e).x; spin.m=0; }); hud.addEventListener('pointermove',e=>{ if(!G&&e.pointerId===spin.id){ spin.v+=(pt(e).x-spin.x)*.012; spin.m+=Math.abs(pt(e).x-spin.x); spin.x=pt(e).x; } }); addEventListener('pointerup',e=>{ if(e.pointerId===spin.id){ if(!G&&spin.m<8) view.heroMove(); spin.id=null; } });
-function resize(){ if(!view) return; fit(); safe=SCR.safe; DPR=Math.min(2,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); }
+function resize(){ if(!view) return; fit(); safe=SCR.safe; DPR=Math.min(2.5,devicePixelRatio||1); hud.width=SCR.w*DPR; hud.height=SCR.h*DPR; view.resize(); }
 let pics={};
 document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.start(); const d=b.dataset;
   if(d.f){ cur=d.f; tryDrip=null; if(save.own[cur]){ save.cur=cur; keep(); } S.sfx('tap'); hero(); menu(); }

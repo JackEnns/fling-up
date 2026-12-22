@@ -13,12 +13,12 @@ export const LOOK={
 };
 // snow and lights from December 15 to January 5 (?snow in the address previews it)
 export const winter=(d=new Date())=>d.getMonth()===11&&d.getDate()>=15||d.getMonth()===0&&d.getDate()<=5||/[?&]snow\b/.test(globalThis.location?.search||'');
-const SNOW='#f3f8ff';
+const SNOW='#f3f8ff', FINE=1.5; // floors are painted at 2048 and stored 1.5 times sharper
 // soft drifts along the edges and in patches, clear of the middle so the floor still reads
 function drifts(t){ const c=t.image, k=c.width/64, o=document.createElement('canvas'); o.width=o.height=c.width; const x=o.getContext('2d'); x.fillStyle=SNOW; // drawn solid first, then laid down once, so overlaps stay even
   for(let i=0;i<74;i++){ const far=i<60, a=R()*6.283, r=far?19+R()*11:11+R()*5, px=(32+Math.sin(a)*r*(far?1.15:1))*k, pz=(32+Math.cos(a)*r*(far?1.15:1))*k, z=far?.75+R()*.75:.4+R()*.3; for(let j=0;j<7;j++){ const b=j*.9+R()*.4, d=z*(.55+R()*.5); x.beginPath(); x.arc(px+Math.cos(b)*d*1.35*k,pz+Math.sin(b)*d*.8*k,z*(.55+R()*.35)*k,0,7); x.fill(); } }
-  const g=c.getContext('2d'); g.save(); g.shadowColor='rgba(60,50,110,.55)'; g.shadowOffsetY=5; g.globalAlpha=.93; g.drawImage(o,0,0); g.restore(); t.needsUpdate=true; return t; }
-function paint(draw){ const S=2048, W=64, k=S/W, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d'), m=v=>(v+W/2)*k; draw(x,m,k,S); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; return t; }
+  const g=c.getContext('2d'); g.save(); g.setTransform(1,0,0,1,0,0); g.shadowColor='rgba(60,50,110,.55)'; g.shadowOffsetY=5*FINE; g.globalAlpha=.93; g.drawImage(o,0,0); g.restore(); t.needsUpdate=true; return t; }
+function paint(draw){ const S=2048, W=64, k=S/W, c=document.createElement('canvas'); c.width=c.height=S*FINE; const x=c.getContext('2d'); x.scale(FINE,FINE); const m=v=>(v+W/2)*k; draw(x,m,k,S); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t; }
 const spray=(x,m,k,s,px,pz,a,f,z)=>{ x.save(); x.translate(m(px),m(pz)); x.rotate(a); x.font=`${z*k}px Bungee, sans-serif`; x.textAlign='center'; x.lineJoin='round'; x.lineWidth=.28*k; x.strokeStyle=INK; x.strokeText(s,0,0); x.fillStyle=f; x.fillText(s,0,0); x.restore(); };
 function marketGround(){ return paint((x,m,k,S)=>{
   x.fillStyle='#544a86'; x.fillRect(0,0,S,S); // offset paving stones
@@ -41,7 +41,7 @@ function roofGround(){ return paint((x,m,k,S)=>{
   for(let r=0;r<4;r++){ x.save(); x.translate(S/2,S/2); x.rotate(r*Math.PI/2); x.fillStyle='#ffd90f'; for(let i=0;i<6;i++){ x.save(); x.translate(0,(10+i*1.8)*k); x.beginPath(); x.moveTo(-.7*k,0); x.lineTo(0,-.6*k); x.lineTo(.7*k,0); x.lineTo(.7*k,.4*k); x.lineTo(0,-.2*k); x.lineTo(-.7*k,.4*k); x.fill(); x.restore(); } for(let i=-22;i<22;i++){ x.fillStyle=i%2?'#ffd90f':'#33395f'; x.beginPath(); x.moveTo(i*k,21*k); x.lineTo((i+1)*k,21*k); x.lineTo((i+.5)*k,21.7*k); x.lineTo((i-.5)*k,21.7*k); x.fill(); } x.restore(); }
   spray(x,m,k,'SKY HIGH',-13.4,-8.6,-.3,'#ff5f8f',1.5); spray(x,m,k,'NO LIMIT',13.4,-9.4,.3,'#5ff4ff',1.4); spray(x,m,k,'LOOK UP',-13.4,9.4,.3,'#ffd90f',1.5); spray(x,m,k,'WINDY',13.8,8.6,-.3,'#8dff9e',1.6); }); }
 function ground(){
-  const S=2048, W=64, k=S/W, c=document.createElement('canvas'); c.width=c.height=S; const x=c.getContext('2d'); x.fillStyle='#6f5a78'; x.fillRect(0,0,S,S);
+  const S=2048, W=64, k=S/W, c=document.createElement('canvas'); c.width=c.height=S*FINE; const x=c.getContext('2d'); x.scale(FINE,FINE); x.fillStyle='#6f5a78'; x.fillRect(0,0,S,S);
   const m=v=>(v+W/2)*k, rect=(a,b,w,h,f)=>{ x.fillStyle=f; x.fillRect(m(a),m(b),w*k,h*k); };
   // sidewalks around the edge
   rect(-32,-32,64,64,'#a88c9b'); x.strokeStyle='#947a8b'; x.lineWidth=3; for(let i=-32;i<32;i+=2){ x.beginPath(); x.moveTo(m(i),0); x.lineTo(m(i),S); x.moveTo(0,m(i)); x.lineTo(S,m(i)); x.stroke(); }
@@ -61,9 +61,9 @@ function ground(){
   for(let i=0;i<26;i++){ const px=m(-17+R()*34),pz=m(-17+R()*34); x.fillStyle=pick(['#ff5f8f','#5ff4ff','#ffd90f','#8dff9e','#ff8a3d']); x.globalAlpha=.55; for(let j=0;j<9;j++){ x.beginPath(); x.arc(px+(R()-.5)*50,pz+(R()-.5)*50,1+R()*7,0,7); x.fill(); } x.globalAlpha=1; }
   // manholes
   for(const [a,b] of [[-4,11],[11.2,-6],[-15,-2],[3,-15.5]]){ x.fillStyle='#4b3a57'; x.beginPath(); x.arc(m(a),m(b),.8*k,0,7); x.fill(); x.strokeStyle='#8a7593'; x.lineWidth=5; x.beginPath(); x.arc(m(a),m(b),.62*k,0,7); x.stroke(); x.beginPath(); x.moveTo(m(a-.5),m(b)); x.lineTo(m(a+.5),m(b)); x.moveTo(m(a),m(b-.5)); x.lineTo(m(a),m(b+.5)); x.stroke(); }
-  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t;
 }
-function neon(txt,bg,fg,w,h){ const c=document.createElement('canvas'); c.width=512; c.height=512*h/w; const x=c.getContext('2d'); x.fillStyle=INK; x.beginPath(); x.roundRect(0,0,c.width,c.height,28); x.fill(); x.fillStyle=bg; x.beginPath(); x.roundRect(12,12,c.width-24,c.height-24,20); x.fill(); x.font=`400 100px Bungee, sans-serif`; const s=Math.min((c.width-60)/x.measureText(txt).width,(c.height-36)/100); x.font=`${100*s}px Bungee, sans-serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=fg; x.fillText(txt,c.width/2,c.height/2+4); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,transparent:true})); }
+function neon(txt,bg,fg,w,h){ const c=document.createElement('canvas'); const N=512, M=512*h/w; c.width=N*FINE; c.height=M*FINE; const x=c.getContext('2d'); x.scale(FINE,FINE); x.fillStyle=INK; x.beginPath(); x.roundRect(0,0,N,M,28); x.fill(); x.fillStyle=bg; x.beginPath(); x.roundRect(12,12,N-24,M-24,20); x.fill(); x.font=`400 100px Bungee, sans-serif`; const s=Math.min((N-60)/x.measureText(txt).width,(M-36)/100); x.font=`${100*s}px Bungee, sans-serif`; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=fg; x.fillText(txt,N/2,M/2+4); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t,transparent:true})); }
 
 export class City {
   constructor(scene,map){

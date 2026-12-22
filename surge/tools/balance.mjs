@@ -4,7 +4,7 @@
 import {Worker,isMainThread,parentPort,workerData} from 'worker_threads'; import os from 'os';
 import {Game} from '../js/game.js'; import {ORDER,FIGHTERS} from '../js/data.js';
 const [arena='block',mode='solo']=isMainThread?process.argv.slice(4):workerData, PK=mode==='duo'?'duo':'pow'; // duos have their own power numbers
-const run=(N,sk)=>{const w={},n={};let T=0,L=[];for(const k of ORDER)w[k]=n[k]=0;for(let i=0;i<N;i++){const ids=[...ORDER,...ORDER.slice().sort(()=>Math.random()-.5).slice(0,2)].sort(()=>Math.random()-.5);const g=new Game({ids,skill:sk,arena,mode});let s=0;while(!g.over&&s<8000){g.step(1/30);s++}T+=g.t;L.push(g.t);for(const f of g.f){n[f.id]++;w[f.id]+=f.place===1}}return{w,n,T,N,L}};
+const run=(N,sk)=>{const w={},n={};let T=0,L=[];for(const k of ORDER)w[k]=n[k]=0;for(let i=0;i<N;i++){const ids=ORDER.slice().sort(()=>Math.random()-.5).slice(0,8);const g=new Game({ids,skill:sk,arena,mode});let s=0;while(!g.over&&s<8000){g.step(1/30);s++}T+=g.t;L.push(g.t);for(const f of g.f){n[f.id]++;w[f.id]+=f.place===1}}return{w,n,T,N,L}};
 if(!isMainThread){parentPort.on('message',({pow,N,sk})=>{for(const k of ORDER)FIGHTERS[k][PK]=pow[k];parentPort.postMessage(run(N,sk))})}
 else{const C=Math.max(1,Math.min(4,os.cpus().length-1)),W=[...Array(C)].map(()=>new Worker(new URL(import.meta.url),{workerData:process.argv.slice(4)}));
 const all=(pow,N,sk)=>Promise.all(W.map(w=>new Promise(r=>{w.once('message',r);w.postMessage({pow,N:Math.ceil(N/C),sk})}))).then(R=>{const o={w:{},n:{},T:0,N:0,L:[]};for(const r of R){o.T+=r.T;o.N+=r.N;o.L.push(...r.L);for(const k of ORDER){o.w[k]=(o.w[k]||0)+r.w[k];o.n[k]=(o.n[k]||0)+r.n[k]}}o.p=Object.fromEntries(ORDER.map(k=>[k,o.w[k]/o.n[k]]));return o});

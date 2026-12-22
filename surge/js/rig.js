@@ -54,6 +54,8 @@ export const G = {
   cyl:(a,b,h,n=14)=>memo(`y${a},${b},${h},${n}`,()=>new T.CylinderGeometry(a,b,h,q(n,Math.max(6,Math.ceil(n*.75))))),
   cone:(r,h,n=8)=>memo(`o${r},${h},${n}`,()=>new T.ConeGeometry(r,h,q(n,Math.min(n,6)),q(3,2))),
   tor:(r,t,arc=6.2832)=>memo(`t${r},${t},${arc}`,()=>new T.TorusGeometry(r,t,q(8,5),q(20,12),arc)),
+  // a crescent: a ring that thins out to points at both ends
+  cres:(r,t,arc=4.4)=>memo(`k${r},${t},${arc}`,()=>{ const n=q(26,16), m=q(8,6), P=[], N=[], I=[]; for(let i=0;i<=n;i++){ const a=(i/n-.5)*arc, w=t*Math.max(.02,Math.sin(i/n*Math.PI)**.8), k=r-t+w; for(let j=0;j<=m;j++){ const b=j/m*Math.PI*2, c=Math.cos(b), s=Math.sin(b); P.push(Math.cos(a)*(k+w*c),Math.sin(a)*(k+w*c),w*s*.6); N.push(Math.cos(a)*c,Math.sin(a)*c,s); } } for(let i=0;i<n;i++) for(let j=0;j<m;j++){ const a=i*(m+1)+j, b=a+m+1; I.push(a,b,a+1,b,b+1,a+1); } const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3)); g.setAttribute('normal',new T.BufferAttribute(new Float32Array(N),3)); g.setIndex(I); return g; }),
   rock:(r)=>memo('r'+r,()=>{const g=new T.DodecahedronGeometry(r);g.flat=1;return g}),
   gem:(r)=>memo('g'+r,()=>{const g=new T.OctahedronGeometry(r);g.flat=1;return g}),
 };
@@ -91,7 +93,7 @@ const BONES = [ // name, parent, x,y,z
   ['root',-1,0,0,0],['hips',0,0,.75,0],['spine',1,0,.06,0],['head',2,0,.56,0],
   ['armL',2,.36,.44,0],['foreL',4,0,-.27,0],['armR',2,-.36,.44,0],['foreR',6,0,-.27,0],
   ['legL',1,.17,-.02,0],['shinL',8,0,-.34,0],['legR',1,-.17,-.02,0],['shinR',10,0,-.34,0],
-  ['hair',3,0,.5,0],['t1',2,0,.46,-.2],['t2',13,0,-.05,-.32],['t3',14,0,-.03,-.34],['wL',2,.13,.36,-.25],['wR',2,-.13,.36,-.25]];
+  ['hair',3,0,.5,0],['t1',2,0,.46,-.2],['t2',13,0,-.05,-.32],['t3',14,0,-.03,-.34],['wL',2,.13,.36,-.25],['wR',2,-.13,.36,-.25],['orb',0,0,1.12,0]];
 const BI = Object.fromEntries(BONES.map((b,i)=>[b[0],i]));
 const BW = []; BONES.forEach((b,i)=>{ const p=b[1]<0?[0,0,0]:BW[b[1]]; BW[i]=[p[0]+b[2],p[1]+b[3],p[2]+b[4]]; });
 
@@ -102,6 +104,11 @@ const BASE = {
   slab:{ skin:'#dba27a', coat:'#5f7d2c', trim:'#e8d9b5', shirt:'#e8d9b5', pants:'#57412f', shoe:'#c98a3c', sole:'#3a2a1e', hair1:'#a5482a', rock:'#8d8172', glow:'#c6ff5a', hat:'#d8452e', iris:'#8fc441' },
   nix:{ skin:'#f3d3c4', coat:'#dff6ff', coat2:'#a8e2f8', trim:'#3f7fd8', shirt:'#25345e', pants:'#25345e', shoe:'#ff5f8f', sole:'#fff', hair1:'#f6f2ff', glow:'#bff6ff', hat:'#3f7fd8', iris:'#48b8f0' },
   zeph:{ skin:'#a8693f', coat:'#fff9ef', coat2:'#dff5ea', trim:'#12b98a', shirt:'#12473c', pants:'#12473c', shoe:'#fff9ef', sole:'#ff7a4d', scarf:'#ff7a4d', scarf2:'#ffc48a', glow:'#b8ffe6', hair1:'#1c2b28', iris:'#3fe0b0' },
+  phase:{ skin:'#1c1540', coat:'#3b2f9a', coat2:'#6655d8', trim:'#ffeeb0', shirt:'#1a1340', pants:'#2a2170', shoe:'#8674f0', sole:'#fff3c9', cape:'#2c2278', cape2:'#7a68f0', moon:'#fff3c9', glow:'#c9bcff', hair1:'#efe6ff', iris:'#8f7bff' },
+  reverb:{ skin:'#7a4a30', coat:'#ff4fae', coat2:'#5b2a9c', trim:'#fff27a', shirt:'#241542', pants:'#3a2170', shoe:'#fff6e8', sole:'#ff4fae', hair1:'#3b1a5e', hair2:'#ff4fae', glow:'#5ff4ff', hat:'#fff27a', iris:'#ff8fcb' },
+  rivet:{ skin:'#4a5468', coat:'#c8442e', coat2:'#8f2c1f', trim:'#ffc53d', shirt:'#2a3040', pants:'#39435a', shoe:'#8d9bb3', sole:'#ffc53d', steel:'#aab8cc', glow:'#7fe0ff', hair1:'#2a3040', hat:'#aab8cc', iris:'#7fe0ff' },
+  ooze:{ skin:'#58d65a', coat:'#f0b62a', coat2:'#c98a12', trim:'#1f2a24', shirt:'#1f2a24', pants:'#3f5a4a', shoe:'#1f2a24', sole:'#3ddc4a', hair1:'#3ddc4a', glow:'#d9ff6a', hat:'#2d3b34', iris:'#d9ff6a' },
+  murk:{ skin:'#3a1420', coat:'#2b1826', coat2:'#4a2036', trim:'#e0284f', shirt:'#160b14', pants:'#201422', shoe:'#4a2036', sole:'#e0284f', scarf:'#e0284f', scarf2:'#ff6a85', glow:'#ffd0d8', hair1:'#160b14', hat:'#2b1826', iris:'#ff4d6d' },
 };
 
 function face(a, c, o={}){
@@ -238,10 +245,79 @@ const MAKE = {
     // inline skates with a glowing wheel line
     for(const S of ['shinL','shinR']){ a(S,G.box(.23,.25,.36,.08),k.kick||c.shoe,0,-.18,.04); a(S,G.box(.25,.05,.2,.02),c.trim,0,-.12,.04,{o:.2}); a(S,G.box(.08,.06,.44,.02),'#1d1426',0,-.32,.05); for(let i=0;i<4;i++) a(S,G.cyl(.062,.062,.06,10),c.sole,0,-.355,-.13+i*.12,{rz:1.5708,g:.7,o:.4}); }
   },
+  reverb(a,c,k){
+    body(a,c,k); a('spine',G.box(.64,.56,.44,.15),c.coat,0,.24,0); for(const s of [1]) a('spine',G.box(.33,.57,.45,.12),c.coat2,s*.165,.24,.004,{o:.4});
+    a('spine',G.box(.66,.08,.46,.03),c.trim,0,-.04,0,{o:.4}); a('spine',G.tor(.19,.075),c.coat2,0,.5,.02,{rx:1.4}); [.1,.17,.06,.2,.12].forEach((h,i)=>a('spine',G.box(.045,h,.02,.01),c.glow,-.13+i*.065,.24,.232,{g:1,o:0}));
+    // a boombox on his back
+    a('spine',G.box(.92,.52,.24,.05),'#2a2036',0,.3,-.36); a('spine',G.box(.5,.05,.05,.02),c.trim,0,.63,-.36); for(const s of [1,-1]){ a('spine',G.box(.05,.1,.05,.02),c.trim,s*.24,.59,-.36); for(const z of [-.49,-.235]){ a('spine',G.cyl(.18,.18,.03),c.trim,s*.27,.3,z,{rx:1.5708,o:.3}); a('spine',G.cyl(.13,.13,.05),'#1d1426',s*.27,.3,z,{rx:1.5708,o:0}); a('spine',G.sph(.07),c.glow,s*.27,.3,z,{sz:.6,g:1,o:0}); } }
+    arms(a,c,{r:.14}); for(const f of ['foreL','foreR']) a(f,G.tor(.14,.025),c.glow,0,-.11,0,{rx:1.57,g:1,o:0});
+    a('head',G.box(.78,.7,.74,.3),c.skin,0,.3,0); face(a,c,{angry:.05,brow:c.hair1}); for(let i=0;i<4;i++) a('head',G.box(.036,.05,.02,.008),'#ffffff',-.03+i*.04,.105,.385,{o:0});
+    // round cloud of hair with a lit streak
+    [[0,.24,-.02,.34],[.27,.14,.0,.26],[-.27,.14,0,.26],[.18,.32,.08,.24],[-.18,.32,.08,.24],[0,.12,-.28,.32],[.26,.05,-.2,.24],[-.26,.05,-.2,.24],[0,.44,-.06,.24]].forEach(([x,y,z,r],i)=>a('hair',G.sph(r),i===3||i===8?c.hair2:c.hair1,x,y,z,{s:.12}));
+    a('head',G.tor(.5,.05,3.1416),c.hat,0,.36,-.02); for(const s of [1,-1]){ a('head',G.cyl(.2,.2,.14),c.hat,s*.46,.3,-.02,{rz:1.5708}); a('head',G.cyl(.13,.13,.17),c.glow,s*.47,.3,-.02,{rz:1.5708,g:1,o:0}); a('head',G.cyl(.07,.07,.19),c.coat2,s*.47,.3,-.02,{rz:1.5708,o:0}); }
+  },
+  rivet(a,c,k){
+    body(a,c,{...k,w:1.08}); a('spine',G.box(.74,.6,.5,.12),c.coat,0,.24,0); a('spine',G.box(.5,.42,.1,.06),c.steel,0,.26,.24); a('spine',G.cyl(.11,.11,.06),'#1d1426',0,.28,.29,{rx:1.5708,o:.3}); a('spine',G.cyl(.075,.075,.08),c.glow,0,.28,.295,{rx:1.5708,g:1,o:0});
+    for(const [x,y] of [[.19,.41],[-.19,.41],[.19,.12],[-.19,.12]]) a('spine',G.sph(.035),c.trim,x,y,.295,{o:.2}); a('spine',G.box(.76,.1,.52,.04),c.trim,0,-.05,0);
+    for(const s of [1,-1]){ a('spine',G.cyl(.055,.055,.5),c.steel,s*.2,.4,-.3); a('spine',G.cyl(.08,.06,.1),'#1d1426',s*.2,.68,-.3); a('spine',G.cyl(.05,.05,.02),c.sole,s*.2,.735,-.3,{g:1,o:0}); }
+    arms(a,c,{r:.145,sleeve:c.shirt,fore:c.steel,glove:c.steel}); for(const [A,s] of [['armL',1],['armR',-1]]){ a(A,G.sph(.25),c.steel,s*.05,.05,0,{sy:.82}); a(A,G.tor(.2,.03),c.trim,s*.05,-.03,0,{rx:1.57,o:.3}); for(let i=0;i<3;i++) a(A,G.sph(.032),c.trim,s*(.05+.12*Math.sin(i*1.1-1.1)),.12,.19*Math.cos(i*1.1-1.1),{o:.2}); }
+    // the magnet
+    a('foreR',G.tor(.2,.075,3.1416),c.coat,0,-.4,0,{rz:3.1416}); for(const s of [1,-1]){ a('foreR',G.cyl(.075,.075,.14),c.coat,s*.2,-.45,0) ; a('foreR',G.cyl(.08,.08,.1),'#f4f7ff',s*.2,-.56,0,{g:.3}); }
+    a('foreL',G.box(.3,.3,.3,.08),c.steel,0,-.12,0); a('foreL',G.box(.31,.05,.31,.02),c.glow,0,-.1,0,{g:1,o:0});
+    // welded helmet: a slit of light and a jaw plate
+    a('head',G.box(.76,.72,.72,.2),c.steel,0,.32,0); a('head',G.box(.6,.15,.1,.04),'#1d1426',0,.34,.34,{o:0}); a('head',G.box(.52,.075,.1,.03),c.glow,0,.34,.352,{g:1,o:0}); a('head',G.box(.62,.24,.16,.05),c.coat,0,.08,.32); for(let i=0;i<4;i++) a('head',G.box(.05,.14,.02,.01),'#1d1426',-.165+i*.11,.08,.405,{o:0});
+    a('head',G.box(.12,.2,.8,.05),c.trim,0,.7,-.02); a('head',G.box(.8,.07,.76,.03),c.coat2,0,.52,0,{o:.4}); for(const s of [1,-1]){ a('head',G.cyl(.12,.12,.08,6),c.trim,s*.4,.32,0,{rz:1.5708}); a('head',G.cyl(.05,.05,.1),'#1d1426',s*.41,.32,0,{rz:1.5708,o:0}); }
+  },
+  ooze(a,c,k){
+    body(a,c,k); a('spine',G.box(.68,.58,.48,.17),c.coat,0,.22,0); a('spine',G.box(.05,.56,.03,.01),c.trim,0,.22,.235,{o:0}); a('spine',G.box(.7,.08,.5,.03),c.trim,0,.0,0,{o:.3}); for(const s of [1,-1]) a('spine',G.box(.07,.56,.5,.02),c.trim,s*.2,.24,0,{o:0});
+    // tanks of the stuff on his back
+    for(const s of [1,-1]){ a('spine',G.cap(.15,.32),c.hair1,s*.18,.26,-.36,{g:.55}); a('spine',G.cyl(.16,.16,.06),c.trim,s*.18,.08,-.36,{o:.3}); a('spine',G.cyl(.16,.16,.06),c.trim,s*.18,.44,-.36,{o:.3}); a('spine',G.cyl(.05,.05,.1),c.coat2,s*.18,.62,-.36); }
+    arms(a,c,{r:.135,glove:c.skin}); for(const f of ['foreL','foreR']){ a(f,G.cone(.05,.16),c.skin,.05,-.4,.0,{rx:3.1416,s:.3}); a(f,G.cone(.04,.12),c.skin,-.06,-.37,.03,{rx:3.1416,s:.3}); }
+    // gas mask
+    a('head',G.box(.78,.7,.72,.3),c.skin,0,.3,0); a('head',G.box(.7,.5,.3,.14),c.hat,0,.22,.24); for(const s of [1,-1]){ a('head',G.cyl(.15,.15,.1),c.trim,s*.17,.31,.38,{rx:1.5708}); a('head',G.cyl(.115,.115,.12),c.glow,s*.17,.31,.385,{rx:1.5708,g:1,o:0}); a('head',G.box(.09,.025,.02,.01),'#ffffff',s*.17+.03,.35,.45,{rz:.6,g:1,o:0}); a('head',G.cyl(.1,.1,.16),c.coat2,s*.25,.05,.38,{rx:1.3,wy:s*.6}); a('head',G.cyl(.075,.075,.18),'#1d1426',s*.25,.05,.385,{rx:1.3,wy:s*.6,o:0}); }
+    a('head',G.box(.18,.18,.14,.05),c.trim,0,.09,.4,{o:.4}); for(let i=0;i<3;i++) a('head',G.box(.12,.018,.02,.005),c.glow,0,.045+i*.045,.475,{g:.7,o:0});
+    // slime for hair, running down
+    a('hair',G.sph(.44),c.hair1,0,.04,-.03,{sy:.72,s:.5,g:.3}); [[.3,-.12,.2,.3],[-.32,-.16,.16,.4],[.12,-.02,.36,.2],[-.14,-.0,.36,.26],[.38,-.22,-.1,.42],[-.38,-.2,-.14,.36],[.15,-.2,-.36,.44],[-.16,-.16,-.36,.38]].forEach(([x,y,z,h])=>{ a('hair',G.cap(.075,h*.6),c.hair1,x,y+.06,z,{s:.5,g:.3}); a('hair',G.sph(.092),c.hair1,x,y-h*.35+.04,z,{s:.5,g:.3}); });
+    [[.12,.36,.0,.12],[-.14,.33,.1,.09],[0,.35,-.2,.1]].forEach(([x,y,z,r])=>a('hair',G.sph(r),c.glow,x,y,z,{s:.8,g:.7}));
+  },
+  murk(a,c,k){
+    body(a,c,{...k,w:.95}); a('spine',G.box(.54,.56,.38,.13),c.coat,0,.22,0); a('spine',G.box(.1,.7,.03,.01),c.trim,0,.24,.19,{rz:.7,o:0,g:.3}); a('spine',G.box(.1,.7,.03,.01),c.trim,0,.24,.192,{rz:-.7,o:0,g:.3}); a('spine',G.box(.56,.08,.4,.03),c.trim,0,-.02,0,{o:.4});
+    for(const s of [1,-1]){ a('hips',G.box(.24,.4,.06,.02),c.coat2,s*.15,-.2,.2,{rz:s*.1}); a('hips',G.box(.24,.4,.06,.02),c.coat2,s*.15,-.2,-.2,{rz:s*.1}); }
+    arms(a,c,{r:.115,fore:c.shirt,glove:c.shirt}); for(const f of ['foreL','foreR']){ a(f,G.cyl(.14,.12,.16),c.coat2,0,-.1,0); for(let i=0;i<3;i++) a(f,G.cone(.036,.34,4),c.trim,-.075+i*.075,-.46,.05,{rx:3.1416-.12,g:.75,o:.7}); }
+    a('spine',G.sph(.16),c.coat2,.34,.46,0,{sy:.7}); a('spine',G.cone(.09,.26,5),c.trim,.42,.6,0,{rz:-.5}); a('spine',G.sph(.16),c.coat2,-.34,.46,0,{sy:.7}); a('spine',G.cone(.09,.26,5),c.trim,-.42,.6,0,{rz:.5});
+    // wrapped face with burning eyes and a painted grin
+    a('head',G.box(.74,.68,.68,.28),c.shirt,0,.3,.02); a('head',G.box(.6,.16,.08,.05),c.skin,0,.35,.34,{o:0}); for(const s of [1,-1]){ a('head',G.cone(.058,.25,4),c.iris,s*.155,.355,.385,{rz:s*1.95,sz:.4,g:1,o:0}); a('head',G.sph(.024),'#ffffff',s*.13,.352,.41,{g:1,o:0}); }
+    for(let i=0;i<7;i++){ const x=-.18+i*.06; a('head',G.cone(.034,.09,4),c.trim,x,.12+Math.abs(i-3)*.018,.365,{rx:i%2?3.1416:0,sz:.4,g:.8,o:0}); }
+    // hood swept into two points
+    a('head',G.sph(.46),c.coat,0,.4,-.09,{sx:1,sy:.92,sz:.95}); a('head',G.box(.8,.14,.3,.06),c.coat2,0,.54,.2,{rx:.25,o:.7}); for(const s of [1,-1]){ a('head',G.cone(.16,.56,5),c.coat,s*.3,.86,-.14,{rz:-s*.42,rx:-.35}); a('head',G.cone(.07,.26,5),c.trim,s*.39,1.06,-.22,{rz:-s*.42,rx:-.35,g:.5,o:.3}); }
+    a('spine',G.tor(.25,.115),c.scarf,0,.5,.02,{rx:1.42}); a('t1',G.box(.24,.07,.38,.03),c.scarf,.06,0,-.15,{rx:.1}); a('t2',G.box(.22,.06,.38,.03),c.scarf,.08,0,-.16,{rx:.08}); a('t3',G.cone(.15,.5,4),c.scarf2,.1,0,-.2,{rx:-1.57,sz:.3}); a('t1',G.box(.18,.06,.34,.03),c.scarf2,-.14,-.02,-.13,{rx:.2}); a('t2',G.cone(.11,.4,4),c.scarf2,-.16,-.02,-.16,{rx:-1.5,sz:.3});
+  },
+  phase(a,c,k){
+    body(a,c,k); a('spine',G.box(.6,.58,.42,.14),c.coat,0,.22,0);
+    // long coat, open at the front, with a lit edge
+    for(const s of [1,-1]){ a('spine',G.box(.05,.56,.05,.02),c.trim,s*.1,.22,.2,{o:.2,g:.4}); a('hips',G.box(.2,.44,.1,.04),c.coat,s*.24,-.2,.17,{rz:s*.12,rx:-.12}); a('hips',G.box(.05,.42,.05,.02),c.trim,s*.15,-.2,.215,{rz:s*.12,rx:-.12,g:.4,o:0}); a('hips',G.box(.1,.48,.36,.04),c.coat,s*.32,-.2,.0,{rz:s*.16}); }
+    a('spine',G.box(.13,.44,.03,.01),c.shirt,0,.24,.205,{o:0});
+    arms(a,c,{r:.12,glove:c.shirt}); for(const [A,F,s] of [['armL','foreL',1],['armR','foreR',-1]]){ a(A,G.cone(.21,.34,6),c.coat2,s*.06,.08,0,{rz:-s*1.15}); a(A,G.cres(.17,.045,3.6),c.moon,s*.08,.06,.14,{rz:s>0?0:3.1416,g:.8,o:.3}); a(F,G.cone(.19,.26,8),c.coat,0,-.1,0,{o:.7}); a(F,G.tor(.17,.02),c.moon,0,-.22,0,{rx:1.57,g:.9,o:0}); }
+    // the moon he carries on his back
+    a('spine',G.cres(.86,.17,4.5),c.moon,0,.5,-.42,{rz:-1.05,g:.92,o:1.1}); a('spine',G.cres(.8,.05,4),c.glow,0,.5,-.35,{rz:-1.05,g:1,o:0});
+    // face in the dark, half of it a crescent
+    a('head',G.box(.7,.66,.62,.28),c.skin,0,.3,.05); a('head',G.cres(.27,.085,4.0),c.moon,.03,.27,.345,{rz:0,sx:.98,sy:1.12,sz:.8,g:.85,o:.15});
+    for(const s of [1,-1]) a('head',G.cap(.048,.1),s>0?c.iris:c.glow,s*.135-.02,.29,.375,{rz:s*1.12,sz:.5,g:1,o:0});
+    // deep pointed hood with stars sewn in
+    a('head',G.sph(.48),c.coat,0,.38,-.1,{sx:.98,sy:.98,sz:.92}); a('head',G.tor(.36,.075),c.coat2,0,.34,.22,{sy:1.08}); a('head',G.tor(.33,.02),c.trim,0,.34,.285,{sy:1.08,g:.6,o:0}); a('head',G.cone(.27,.6),c.coat,0,.78,-.3,{rx:-.85}); a('head',G.gem(.085),c.moon,0,1.02,-.53,{sy:1.4,g:1,o:.6});
+    [[.33,.62,.1],[-.38,.5,.06],[.2,.79,.05],[-.18,.76,.12],[.43,.36,-.05],[-.3,.6,-.38],[.25,.5,-.45],[0,.3,-.56]].forEach(([x,y,z],i)=>a('head',G.gem(i%3?.026:.04),c.moon,x,y,z,{g:1,o:0}));
+    [[.24,.1,.23],[-.25,.34,.22],[.2,.4,.225],[-.2,.05,.22]].forEach(([x,y,z],i)=>a('spine',G.gem(i%2?.026:.036),c.moon,x,y,z,{g:1,o:0}));
+    // cloak that splits into two tails
+    a('spine',G.tor(.27,.075),c.coat2,0,.5,.0,{rx:1.4,sx:1.1}); a('t1',G.box(.6,.05,.4,.02),c.cape,0,0,-.14,{rx:.1}); a('t2',G.box(.7,.05,.42,.02),c.cape,0,0,-.17,{rx:.06});
+    for(const s of [1,-1]){ a('t3',G.cone(.24,.62,4),c.cape,s*.2,0,-.2,{rx:-1.57,sz:.2,o:.8}); a('t3',G.gem(.05),c.moon,s*.2,.0,-.52,{g:1,o:.4}); a('t2',G.box(.035,.06,.42,.01),c.cape2,s*.345,0,-.17,{rx:.06,g:.6,o:0}); a('t1',G.box(.03,.06,.4,.01),c.cape2,s*.3,0,-.14,{rx:.1,g:.6,o:0}); }
+    [[.15,-.1],[-.18,-.22],[.05,-.3],[-.05,-.05]].forEach(([x,z],i)=>a(i%2?'t1':'t2',G.gem(.035),c.moon,x,.035,z,{g:1,o:0}));
+    // two little moons that never stop circling
+    a('orb',G.sph(.125),c.moon,.98,.1,0,{g:.75}); a('orb',G.sph(.03),c.trim,1.05,.17,.07,{o:0}); a('orb',G.sph(.085),c.coat2,-.98,-.12,0,{g:.2}); a('orb',G.cres(.115,.03,3.4),c.glow,-.98,-.12,0,{rz:3.1416,g:1,o:0});
+  },
 };
 
 // Extras that come with earned outfits
-const TOP={cinder:.24,rip:.34,jolt:.26,slab:.3,nix:.33,zeph:.38};
+const TOP={cinder:.24,rip:.34,jolt:.26,slab:.3,nix:.33,zeph:.38,phase:.42,reverb:.5,rivet:.4,ooze:.42,murk:.42};
 const ACC = {
   horns(a,c){ for(const s of [1,-1]){ a('head',G.cone(.12,.34),'#2a1520',s*.31,.66,.12,{rz:-s*.55,c2:'#ffc23e'}); a('head',G.cone(.075,.26),'#ffc23e',s*.44,.86,.12,{rz:s*.35,g:.4}); } },
   tail(a,c){ for(let i=0;i<6;i++) a('hips',G.sph(.075-.005*i),c.skin,Math.sin(i*.7)*.09,-.02-.04*i+.018*i*i,-.24-i*.1,{s:.12*i,o:.7}); a('hips',G.gem(.14),c.trim,.0,.43,-.88,{s:.7,sy:1.3,g:.5}); },
@@ -302,6 +378,7 @@ export class Rig {
     hy=-.02+beat*.018; set('spine',.06+beat*.03,b2*.08,0); set('head',-.02-beat*.05,b2*-.12+.05,b2*.04);
     set('armL',.1,0,.28+beat*.03); set('foreL',-.5-beat*.06); set('armR',.1,0,-.28-beat*.03); set('foreR',-.5+beat*.06);
     set('legL',-.06,.18,.09); set('shinL',.1); set('legR',.02,-.18,-.09); set('shinR',.08); set('hips',0,b2*.05,b2*.03);
+    const ph=this.id==='phase'; if(ph){ rootY=.2+Math.sin(t*2.1)*.06; set('legL',-.5+b2*.06,.12,.06); set('shinL',.85); set('legR',.12,-.12,-.08); set('shinR',.42+b2*.08); set('armL',.05,0,.5+beat*.05); set('armR',.05,0,-.5-beat*.05); }
     if(this.id==='zeph'){ rootY=.06+Math.sin(t*2.6)*.035; }
     const v=s.spd||0;
     if(v>.05){
@@ -309,6 +386,8 @@ export class Rig {
       if(this.id==='zeph'){ // skating: long glides
         const g=Math.sin(f*.55), h=Math.cos(f*.55); set('legL',-.25+g*.75,0,.12+Math.max(0,g)*.35); set('shinL',.45+Math.max(0,-g)*.5); set('legR',-.25-g*.75,0,-.12-Math.max(0,-g)*.35); set('shinR',.45+Math.max(0,g)*.5);
         hy=-.1; set('spine',.42*k,-g*.35,g*.12); set('head',-.3,g*.25); set('armL',g*1.0+.2,0,.45); set('foreL',-.6); set('armR',-g*1.0+.2,0,-.45); set('foreR',-.6); rz=-h*.1; rootY=.02;
+      } else if(ph){ // he never touches the ground
+        const g=Math.sin(f*.3)*.08; rootY=.24+Math.sin(t*3)*.03; hy=-.04; set('hips',.18*k*dir,0,0); set('spine',.34*k*dir,g,0); set('head',-.34*k*dir,-g,0); set('legL',.35*k*dir+g,0,.05); set('shinL',.55); set('legR',.6*k*dir-g,0,-.05); set('shinR',.75); set('armL',.75*k*dir,0,.5+g); set('foreL',-.35); set('armR',.75*k*dir,0,-.5+g); set('foreR',-.35);
       } else {
         const L=.95*k; set('legL',-S*L-.12); set('shinL',.25+1.25*Math.max(0,C)*k); set('legR',S*L-.12); set('shinR',.25+1.25*Math.max(0,-C)*k);
         hy=-.05+Math.abs(C)*.085*k; set('hips',0,-S*.2*k,C*.05); set('spine',.2*k*dir+.04,S*.34*k,0); set('head',-.12*k,-S*.2*k,0);
@@ -322,9 +401,10 @@ export class Rig {
       const e=Math.min(1,ch), shake=ch>=1?.05:ch*.018, j=()=>(Math.random()-.5)*shake*2;
       hy=(v>.05?hy:0)-.13*e; const tw=.75*e; rate=14;
       if(st==='slam'){ set('spine',-.25*e+j(),0,j()); set('armL',-2.6*e,0,.35); set('foreL',-.9); set('armR',-2.6*e,0,-.35); set('foreR',-.9); set('head',.15); }
+      else if(st==='cast'){ set('spine',-.2*e+j(),-.2*e,j()); set('head',-.25*e,.1); set('armR',-2.75*e+j(),0,-.25); set('foreR',-.35); set('armL',-.4*e,0,1.0*e); set('foreL',-.9*e); rootY=.24+.2*e; }
       else if(st==='spin'){ set('spine',.3*e,-1.1*e+j(),0); set('armL',-.6,0,1.1*e); set('foreL',-.5); set('armR',.5,0,-1.2*e); set('foreR',-.4); set('head',-.2,.9*e); }
       else { set('spine',.16*e+j(),-tw,j()); set('head',-.1,tw*.85); set('armR',.75*e+j(),0,-.95*e); set('foreR',-1.7*e); set('armL',-1.35*e,-.3,.25); set('foreL',-.35); }
-      if(v<=.05){ set('legL',-.7*e,.25,.14); set('shinL',.85*e); set('legR',.35*e,-.35,-.2); set('shinR',.5*e); }
+      if(v<=.05&&!ph){ set('legL',-.7*e,.25,.14); set('shinL',.85*e); set('legR',.35*e,-.35,-.2); set('shinR',.5*e); }
     }
     if(A){ A.t+=dt; const p=Math.min(1,A.t/A.dur), out=1-Math.pow(1-p,3), ret=p<.45?1:Math.max(0,1-(p-.45)/.55); rate=A.rate||34;
       const n=A.name;
@@ -334,6 +414,7 @@ export class Rig {
         if(v<=.05){ set('leg'+O,-.5*ret,0,0); set('shin'+O,.45*ret); set('leg'+R,.4*ret,0,0); set('shin'+R,.15); hy=-.06*ret; } }
       else if(n==='heavy'){
         if(st==='slam'){ hy=-.26*ret; set('spine',1.05*ret,0,0); set('head',-.7*ret); set('armL',-1.5*ret,0,.1); set('foreL',-.1); set('armR',-1.5*ret,0,-.1); set('foreR',-.1); set('legL',-1*ret,.3,.2); set('shinL',1.3*ret); set('legR',-.5*ret,-.3,-.2); set('shinR',1.2*ret); }
+        else if(st==='cast'){ rootY=.3; set('spine',.35*ret,.5*ret,0); set('head',-.2*ret,-.4*ret); set('armR',-1.55*ret,0,-.05); set('foreR',-.05); set('armL',.5*ret,0,1.3*ret); set('foreL',-.6); set('legL',.3*ret); set('shinL',.7); set('legR',.7*ret); set('shinR',.9); }
         else if(st==='spin'){ ry=out*Math.PI*2; hy=.12*Math.sin(p*Math.PI); set('spine',.1,0,-.5*ret); set('legR',-1.6*ret,0,-.3); set('shinR',.05); set('legL',.1); set('shinL',.3); set('armL',0,0,1.5*ret); set('armR',0,0,-1.5*ret); set('foreL',-.2); set('foreR',-.2); }
         else if(st==='sweep'){ set('spine',.25*ret,(-1.1+2.1*Math.min(1,p*3))*ret,0); set('head',-.1,-.3); set('armR',-1.5*ret,-.6+1.2*p,-.9+1.2*p); set('foreR',-.1); set('armL',-1.3*ret,.4,.7); set('foreL',-.2); hy=-.14*ret; set('legL',-.8*ret); set('shinL',.8*ret); set('legR',.6*ret); set('shinR',.2); }
         else if(st==='point'){ const k=p<.3?1.25:1; set('spine',-.12*ret,.8*ret,0); set('head',.05,-.75*ret); set('armR',-1.57*k*ret,0,-.05); set('foreR',0); set('armL',.4,0,.9*ret); set('foreL',-1.6); set('legL',-.55*ret,0,.1); set('shinL',.5); set('legR',.55*ret); set('shinR',.1); hy=-.1*ret; hz=-.12*ret; }
@@ -359,6 +440,7 @@ export class Rig {
       hy=-.05+beat*.02; set('hips',0,.15,.09); set('spine',.03,-.3+b2*.04,-.1); set('head',.02-beat*.03,.2+b2*.1,.08); set('armR',-.75,-.1,-.35); set('foreR',-1.35-beat*.05); set('armL',.25,0,.5); set('foreL',-1.0); set('legL',-.22,.3,.16); set('shinL',.3); set('legR',.08,-.25,-.2); set('shinR',.02);
       if(st==='slam'){ set('armR',-.4,0,-.5); set('foreR',-1.9); set('armL',-.4,0,.5); set('foreL',-1.9); }
       if(this.id==='jolt'){ set('armL',-2.2,0,.6); set('foreL',-1.7); }
+      if(ph){ rootY=.26+Math.sin(t*1.7)*.06; hy=0; set('hips',0,.1,0); set('spine',-.04,-.22,0); set('head',.08,.16+b2*.08,.05); set('armR',-1.1,-.15,-.5); set('foreR',-.9-beat*.05); set('armL',.1,0,.75+b2*.06); set('foreL',-.45); set('legL',-.85,.1,.1); set('shinL',1.35); set('legR',.05,-.1,-.08); set('shinR',.35+b2*.08); }
       if(A&&A.name!=='hit'){ /* attack previews win */ }
     }
     // hips turn toward the direction of travel while the chest keeps facing the target
@@ -375,6 +457,6 @@ export class Rig {
     const tx=v*.55+(s.dash?.5:0), sw=this.sw; for(let i=0;i<3;i++) sw[i]+=((i?sw[i-1]:tx)-sw[i])*(1-Math.exp(-9*dt));
     b.hair.rotation.x=-sw[1]*.28+Math.sin(t*3)*.02; b.hair.rotation.z=Math.sin(t*2.3)*.025;
     { const fl=Math.sin(t*(v>.3?11:3.4))*(v>.3?.3:.16)+(s.dash?.5:0); b.wL.rotation.set(.1,-.42-fl,0); b.wR.rotation.set(.1,.42+fl,0); }
-    const cp=(this.skin.x||[]).includes('cape'); b.t1.rotation.set((cp?-1.42+sw[0]*.95:-1.0+sw[0]*1.5)+Math.sin(t*5)*.1,Math.sin(t*3.1)*.2,0); b.t2.rotation.set((cp?-.08-sw[1]*.3:-.3+sw[1]*.45)+Math.sin(t*5-1)*(cp?.1:.22),Math.sin(t*3.1-1)*.3,0); b.t3.rotation.set(-.1+Math.sin(t*5-2)*.35,Math.sin(t*3.1-2)*.4,0);
+    const cp=ph||(this.skin.x||[]).includes('cape'); b.orb.rotation.set(.22,t*1.5,.18); b.t1.rotation.set((cp?-1.42+sw[0]*.95:-1.0+sw[0]*1.5)+Math.sin(t*5)*.1,Math.sin(t*3.1)*.2,0); b.t2.rotation.set((cp?-.08-sw[1]*.3:-.3+sw[1]*.45)+Math.sin(t*5-1)*(cp?.1:.22),Math.sin(t*3.1-1)*.3,0); b.t3.rotation.set(-.1+Math.sin(t*5-2)*.35,Math.sin(t*3.1-2)*.4,0);
   }
 }

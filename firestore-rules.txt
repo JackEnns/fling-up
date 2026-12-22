@@ -78,9 +78,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['n', 'r', 'w', 'k', 'c', 'd', 'm', 't'])
         && ownsSurge(request.resource.data.n)
         && count(request.resource.data.r) && count(request.resource.data.w) && count(request.resource.data.k)
-        && request.resource.data.c in ['cinder', 'rip', 'jolt', 'slab', 'nix', 'zeph']
+        && request.resource.data.c in ['cinder', 'rip', 'jolt', 'slab', 'nix', 'zeph', 'phase', 'reverb', 'rivet', 'ooze', 'murk']
         && request.resource.data.d is int && request.resource.data.d >= 0 && request.resource.data.d <= 7
-        && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m <= 60
+        && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m <= 110
         && request.resource.data.t == request.time;
     }
     match /ss_reqs/{to}/from/{uid} {

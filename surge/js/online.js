@@ -1,7 +1,7 @@
 // Usernames, sign-in, cloud saves and friends. The game never needs any of this to be playable.
 // Uses the same free Firebase project as FLING UP, but its own ss_ collections and its own login session.
 import { load, merge, fresh, mLevel } from './meta.js';
-import { ORDER } from './data.js';
+import { ORDER, CORE } from './data.js';
 const EMU=location.hostname==='localhost'&&/[?&]emu\b/.test(location.search); // practice server for tests, never the real one
 export const CAN=EMU||/^(www\.)?playflingup\.com$/.test(location.hostname);
 const CFG={apiKey:'AIzaSyDlcQuGubL34b4bHv-OMKCSroriQBm1Az0',authDomain:'fling-up.firebaseapp.com',projectId:EMU?'demo-surge':'fling-up',storageBucket:'fling-up.firebasestorage.app',messagingSenderId:'777977752286',appId:'1:777977752286:web:be978812aec691817f704f'};
@@ -38,7 +38,8 @@ let queue=Promise.resolve(); const line=f=>(queue=queue.catch(()=>{}).then(f)); 
 export const sync=how=>line(()=>pull(how)).then(()=>changed());
 export function later(){ O.dirty=true; if(!O.ready&&CAN&&known()) return void init().catch(()=>{}); if(!O.ready||O.busy) return; if(Date.now()-(O.pushed||0)>60000) sync().catch(()=>{}); }
 export function leaving(){ if(O.ready&&O.dirty&&!O.busy) sync().catch(()=>{}); }
-let cardWas=''; async function card(){ if(!s.name) return; const c={n:s.name,r:Math.min(1e6,Math.round(s.rep||0)),w:Math.min(1e6,s.wins||0),k:Math.min(1e6,s.kos||0),c:s.cur,d:Math.min(7,s.drip[s.cur]||0),m:ORDER.reduce((a,i)=>a+mLevel(s.mx[i]),0)}, j=JSON.stringify(c)+me(); if(j===cardWas) return; await M.FS.setDoc(D('ss_cards',me()),{...c,t:M.FS.serverTimestamp()}); cardWas=j; }
+let cardWas=''; async function card(){ if(!s.name) return; const c={n:s.name,r:Math.min(1e6,Math.round(s.rep||0)),w:Math.min(1e6,s.wins||0),k:Math.min(1e6,s.kos||0),c:s.cur,d:Math.min(7,s.drip[s.cur]||0),m:ORDER.reduce((a,i)=>a+mLevel(s.mx[i]),0)}, j=JSON.stringify(c)+me(); if(j===cardWas) return; const put=o=>M.FS.setDoc(D('ss_cards',me()),{...o,t:M.FS.serverTimestamp()}); try{ await put(c); }catch(e){ if(e?.code!=='permission-denied'||!(!CORE.includes(c.c)||c.m>60)) throw e; await put({...c,c:CORE.includes(c.c)?c.c:'cinder',d:CORE.includes(c.c)?c.d:0,m:Math.min(60,c.m)}); } cardWas=j; // older published rules only know the first six
+  }
 
 /* ---------- username ---------- */
 export async function setName(n){ const bad=nameErr(n); if(bad) throw err(bad); await init(); if(n===s.name) return; await line(async()=>{ const uid=me(), lo=n.toLowerCase(), old=(s.name||'').toLowerCase();

@@ -2,7 +2,7 @@
 // Works only on the save object, so it can be tested without a browser.
 import { ORDER, CORE, CREW, FIGHTERS, PHASES, DRIPS, FUSE, ALLF, MAST, RANKS, REP, XP, FEATS, FUSEPAY, JOBS, JOBALL, PAY, TWISTS, TWISTPAY, TIERS, TOP, TRIAL } from './data.js';
 export const START=150; // coins a brand new player gets
-export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,gift:{d:'',n:0},tw:'',rk:null,name:'',age:0,set:{mv:4,sv:4,vib:true,track:'mix',mode:'solo',arena:'mix'}});
+export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,gift:{d:'',n:0},tw:'',rk:null,name:'',age:0,set:{mv:4,sv:4,vib:true,voice:true,track:'mix',mode:'solo',arena:'mix'}});
 const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export function load(raw){ // fills gaps and upgrades old saves
   const s=fresh(); if(!isO(raw)) return s; for(const k in raw) if(!(k in s)||isO(s[k])===isO(raw[k])||s[k]===null) s[k]=raw[k];
@@ -27,6 +27,11 @@ export function season(t=new Date()){ const m=t.getMonth(), q=m===11?0:Math.floo
 const RK0=id=>({s:id,p:0,n:0,w:0,hi:0,paid:0,crowns:0,t:null});
 // the ranked record, moved to a new season when one has started: you drop four and a half divisions and climb again
 export function ranked(s,t){ const id=season(t).id; if(!isO(s.rk)) s.rk=RK0(id); const r=s.rk; if(r.s<id) s.rk={...RK0(id),p:Math.max(0,Math.floor((Math.min(r.p,TOP)-450)/100)*100),paid:r.paid,crowns:r.crowns}; return s.rk; }
+// wins and KOs for every loss; one loss means one time you went down
+export const ratio=(w,g,k)=>{ const l=Math.max(1,(g||0)-(w||0)), f=n=>n>=100?String(Math.round(n)):n.toFixed(2); return {wl:f((w||0)/l),kd:f((k||0)/l)}; };
+// what stands beside a name: the ranked tier once you have played ranked, your street rank before that
+export const badge=(rep,p)=>p==null?{n:RANKS[rankOf(rep)].n,c:RANKS[rankOf(rep)].c,p:rProg(rep)}:{n:tierName(p),c:TIERS[tierOf(p)].c,p:p>=TOP?1:p%100/100};
+export const rkp=s=>ranked(s).n?s.rk.p:null;
 export const tierOf=p=>p>=TOP?6:Math.floor(p/300);
 export const tierName=p=>{ const t=tierOf(p); return t===6?'Crown':`${TIERS[t].n} ${['III','II','I'][Math.floor(p%300/100)]}`; };
 export const divProg=p=>p>=TOP?1:p%100/100;

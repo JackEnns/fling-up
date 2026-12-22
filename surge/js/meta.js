@@ -1,8 +1,8 @@
 // Everything you grind for: street rep, mastery, daily jobs, feats and earned outfits.
 // Works only on the save object, so it can be tested without a browser.
-import { ORDER, DRIPS, FUSE, MAST, RANKS, REP, XP, FEATS, FUSEPAY, JOBS, JOBALL, PAY, TWISTS, TWISTPAY } from './data.js';
+import { ORDER, DRIPS, FUSE, MAST, RANKS, REP, XP, FEATS, FUSEPAY, JOBS, JOBALL, PAY, TWISTS, TWISTPAY, TIERS, TOP, TRIAL } from './data.js';
 export const START=150; // coins a brand new player gets
-export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,gift:{d:'',n:0},tw:'',name:'',age:0,set:{mv:4,sv:4,vib:true,track:'mix',mode:'solo',arena:'mix'}});
+export const fresh=()=>({v:2,at:0,coins:START,cur:'cinder',own:{cinder:1,rip:1,jolt:1},lv:{},drip:{},drips:{},gear:{},gears:{},games:0,wins:0,kos:0,best:0,skill:.12,rep:0,rp:0,mx:{},mp:{},st:{},fus:{},fp:0,jobs:null,gift:{d:'',n:0},tw:'',rk:null,name:'',age:0,set:{mv:4,sv:4,vib:true,track:'mix',mode:'solo',arena:'mix'}});
 const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 export function load(raw){ // fills gaps and upgrades old saves
   const s=fresh(); if(!isO(raw)) return s; for(const k in raw) if(!(k in s)||isO(s[k])===isO(raw[k])||s[k]===null) s[k]=raw[k];
@@ -21,6 +21,24 @@ export const need=(s,id,i)=>{ const o=DRIPS[id][i]; if(o.m) return {t:`Mastery $
 export function jobs(s,d=day()){ if(!s.jobs||s.jobs.d!==d){ let h=2166136261; for(const c of d) h=Math.imul(h^c.charCodeAt(0),16777619)>>>0; s.jobs={d,i:JOBS.map((g,k)=>{ h=Math.imul(h^(k+7),16777619)>>>0; return (h>>>9)%g.length; }),p:[0,0,0],done:[0,0,0],all:0}; } return s.jobs.i.map((i,k)=>({...JOBS[k][i],p:Math.min(s.jobs.p[k],JOBS[k][i].to),done:!!s.jobs.done[k]})); }
 export const tally=()=>({games:0,kos:0,wins:0,top3:0,fus:0,surge:0,crates:0,hyd:0,dodges:0,steals:0,frozen:0,dealt:0,found:{}});
 export const twist=(d=day())=>{ const [y,m,n]=d.split('-').map(Number); return TWISTS[new Date(y,m-1,n).getDay()]; };
+// ---------- ranked ----------
+// Seasons start on the first of December, March, June and September.
+export function season(t=new Date()){ const m=t.getMonth(), q=m===11?0:Math.floor((m+1)/3), y=t.getFullYear()+(m===11?1:0); return {id:`${y}-${q}`,n:['Winter','Spring','Summer','Fall'][q],end:new Date(t.getFullYear()+(m===11?1:0),q*3+2,1)}; }
+const RK0=id=>({s:id,p:0,n:0,w:0,hi:0,paid:0,crowns:0,t:null});
+// the ranked record, moved to a new season when one has started: you drop four and a half divisions and climb again
+export function ranked(s,t){ const id=season(t).id; if(!isO(s.rk)) s.rk=RK0(id); const r=s.rk; if(r.s<id) s.rk={...RK0(id),p:Math.max(0,Math.floor((Math.min(r.p,TOP)-450)/100)*100),paid:r.paid,crowns:r.crowns}; return s.rk; }
+export const tierOf=p=>p>=TOP?6:Math.floor(p/300);
+export const tierName=p=>{ const t=tierOf(p); return t===6?'Crown':`${TIERS[t].n} ${['III','II','I'][Math.floor(p%300/100)]}`; };
+export const divProg=p=>p>=TOP?1:p%100/100;
+// what one finish does to a ranked record. Leaving counts as last place.
+export function rankStep(r,place,kos=0){ r={...r,n:r.n+1,w:r.w+(place===1?1:0)}; const t=tierOf(r.p);
+  if(r.t){ const q={g:r.t.g+1,w:r.t.w+(place===1?1:0)}; if(q.w>=TRIAL.wins){ r.t=null; r.p=TOP; r.crowns++; } else if(TRIAL.games-q.g+q.w<TRIAL.wins){ r.t=null; r.p=TRIAL.back; } else r.t=q; r.hi=Math.max(r.hi,r.p); return r; }
+  const d=TIERS[t].win[place-1]+Math.min(5,kos); let p=r.p+d; if(d<0&&r.p>t*300) p=Math.max(p,t*300); // you only drop a tier when you lose from its very bottom
+  p=Math.max(0,p); if(t<6&&p>=TOP){ p=TOP-1; r.t={g:0,w:0}; } r.p=p; r.hi=Math.max(r.hi,p); return r; }
+// charged as a last place the moment a match starts, so closing the game never saves you. The real result replaces it.
+export function rankStart(s){ const was={...ranked(s)}; s.rk=rankStep(was,8); return was; }
+export function rankEnd(s,was,place,kos){ const from=s.rk&&s.rk.s===was.s&&s.rk.n===was.n+1?was:{...ranked(s),n:s.rk.n-1}; const r=s.rk=rankStep(from,place,kos), a=tierOf(from.p), b=tierOf(r.p), out={from:from.p,to:r.p,trial:r.t,wasTrial:from.t,up:b>a,down:b<a,notes:[],coins:0};
+  for(let i=(r.paid||0)+1;i<=b;i++){ r.paid=i; out.coins+=TIERS[i].pay; out.notes.push({t:`Reached ${TIERS[i].n}`,c:TIERS[i].pay,rank:i}); } s.coins+=out.coins; return out; }
 // a present every day. Missing a day never sets you back, you just carry on from where you were
 export const GIFTS=[30,40,50,60,80,100,200];
 export const giftReady=(s,d=day())=>s.gift.d!==d;
@@ -39,7 +57,7 @@ export function award(s,id,at,t,d=day(),mode='solo'){ const duo=mode==='duo', pl
   const r1=rankOf(s.rep); for(let i=(s.rp||0)+1;i<=r1;i++){ s.rp=i; extra+=RANKS[i].pay; out.notes.push({t:`New rank: ${RANKS[i].n}`,c:RANKS[i].pay,rank:i}); }
   const m1=mLevel(s.mx[id]); for(let i=(s.mp[id]||1)+1;i<=m1;i++){ s.mp[id]=i; extra+=i*20; out.notes.push({t:`Mastery ${i}`,c:i*20,m:i}); }
   for(const k in t.found) if(!s.fus[k]){ s.fus[k]=1; extra+=25; out.notes.push({t:`New fusion: ${FUSE[k].n}`,c:25}); } if(!s.fp&&Object.keys(FUSE).every(k=>s.fus[k])){ s.fp=1; extra+=FUSEPAY; out.notes.push({t:'All 15 fusions discovered',c:FUSEPAY}); }
-  out.extra=extra; s.coins+=out.coins+extra; s.skill=Math.max(.05,Math.min(1,s.skill+(win?.07:place<=3?.025:place>=6?-.05:-.01)));
+  out.extra=extra; s.coins+=out.coins+extra; if(mode!=='rank') s.skill=Math.max(.05,Math.min(1,s.skill+(win?.07:place<=3?.025:place>=6?-.05:-.01)));
   out.drips=earned(s).filter(k=>!before.has(k)).map(k=>{ const [a,b]=k.split(':'); return {id:a,i:+b}; }); out.r0=r0; out.m0=m0; return out; }
 // Joins progress from the cloud with this device. base = {at,coins} of the last cloud save this device saw, so a
 // different `at` means another device has played since. how='switch' = a guest just signed in to an existing account.
@@ -52,5 +70,6 @@ export function merge(s,c,how,base){
   for(const k of ['drip','gear']) for(const i in c[k]) if(newer||s[k][i]==null) s[k][i]=c[k][i]; if(newer){ if(s.own[c.cur]) s.cur=c.cur; if(num(c.skill)) s.skill=c.skill; }
   if(isO(c.gift)&&(c.gift.d>s.gift.d||c.gift.d===s.gift.d&&c.gift.n>s.gift.n)) s.gift={d:String(c.gift.d),n:num(c.gift.n)?c.gift.n:0};
   if(typeof c.tw==='string'&&c.tw>s.tw) s.tw=c.tw;
+  if(isO(c.rk)&&num(c.rk.p)&&num(c.rk.n)){ const a=s.rk, b=c.rk, top=Math.max(a?.paid||0,b.paid||0), cr=Math.max(a?.crowns||0,b.crowns||0); if(!a||b.s>a.s||b.s===a.s&&(b.n>a.n||b.n===a.n&&b.p>a.p)) s.rk={...b}; s.rk.paid=top; s.rk.crowns=cr; }
   if(c.jobs&&c.jobs.d===day()){ if(!s.jobs||s.jobs.d!==c.jobs.d) s.jobs=c.jobs; else for(let k=0;k<3;k++){ s.jobs.p[k]=Math.max(s.jobs.p[k],c.jobs.p[k]||0); s.jobs.done[k]=s.jobs.done[k]||c.jobs.done[k]; s.jobs.all=s.jobs.all||c.jobs.all; } }
   for(const id of ORDER) if(!hasDrip(s,id,s.drip[id]||0)) s.drip[id]=0; return s; }

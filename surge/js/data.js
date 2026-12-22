@@ -87,6 +87,19 @@ export const MAST = [0,120,300,600,1000,1600,2400,3400,4600,6000]; // mastery po
 export const RANKS = [ // street rep never goes down
   { n:'Rookie', at:0, c:'#cbb9ae' }, { n:'Local', at:100, c:'#8fc441', pay:100 }, { n:'Hustler', at:300, c:'#1fa2ff', pay:200 }, { n:'Block Star', at:700, c:'#b06bff', pay:300 },
   { n:'Headliner', at:1300, c:'#ff5f8f', pay:450 }, { n:'City Boss', at:2200, c:'#ff7a1f', pay:600 }, { n:'Legend', at:3500, c:'#ffd90f', pay:1000 } ];
+// Ranked. Every tier has three divisions of 100 points, and Crown sits on top with no divisions.
+// win = points by finishing place, sk = how good the bots are, edge = sharper bot reactions (never extra health or damage)
+export const TIERS = [
+  { n:'Chalk',  c:'#cbb9ae', sk:.15, edge:0,   pay:0,    win:[34,25,18,12,6,2,0,0] },
+  { n:'Brick',  c:'#e2674a', sk:.35, edge:0,   pay:100,  win:[32,22,14,8,0,-6,-10,-14] },
+  { n:'Steel',  c:'#8fa6c4', sk:.55, edge:0,   pay:200,  win:[30,20,12,3,-6,-12,-16,-20] },
+  { n:'Chrome', c:'#5ff4ff', sk:.75, edge:.2,  pay:350,  win:[28,16,7,-2,-10,-16,-21,-25] },
+  { n:'Neon',   c:'#ff5f8f', sk:.9,  edge:.5,  pay:600,  win:[22,8,-2,-12,-18,-24,-30,-35] },
+  { n:'Prism',  c:'#b06bff', sk:1,   edge:.8,  pay:1000, win:[18,0,-12,-20,-26,-32,-38,-42] },
+  { n:'Crown',  c:'#ffd90f', sk:1.1, edge:1,   pay:2500, win:[16,-4,-16,-24,-30,-36,-42,-46] } ];
+export const TOP = 1800;                       // points where Crown starts
+export const TRIAL = { games:5, wins:4, back:1720 }; // win 4 of 5 to earn Crown, or fall back to here
+export const RKOPEN = 5;                       // matches to play before ranked opens
 export const REP = [32,22,16,12,8,5,3,2];      // rep by finishing place, plus 2 for each KO
 export const XP = [70,50,40,32,26,22,18,15];   // mastery points by finishing place, plus 10 for each KO
 export const FEATS = {

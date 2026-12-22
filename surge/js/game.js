@@ -9,7 +9,8 @@ export const perks=(lv,gear)=>{ const o={spd:0,dash:0,ring:0,hp:LVSTEP*(lv-1),dm
 
 export class Game {
   // me: {id, drip, gear, lv}; skill: 0 to 1; mode: solo (last one standing), duo (four pairs), train (practice dummies)
-  constructor({ me, skill=.4, ev=()=>{}, ids=null, mode='solo', arena='block', twist=null }={}) {
+  constructor({ me, skill=.4, ev=()=>{}, ids=null, mode='solo', arena='block', twist=null, edge=0 }={}) {
+    this.edge=edge;
     this.tw=twist; this.wet=0;
     this.mode=mode; this.train=mode==='train';  this.ev=ev; this.map=new Map2(arena); this.t=-3; this.f=[]; this.shots=[]; this.pools=[]; this.storms=[]; this.orbs=[]; this.items=[]; this.later=[]; this.over=false; this.skill=skill;
     const pool=ids||[...ORDER,...ORDER.slice().sort(()=>R()-.5)]; let list=ids?ids.map(id=>({id})):[{...me}];
@@ -220,9 +221,9 @@ export class Game {
   think(f,dt){
     const A=f.ai, I=f.inp, sk=A.sk, eye=6+Math.max(0,this.t)*.09; A.t-=dt; A.wait-=dt; if(f.stun>0||f.freeze>0) return;
     // dodge shots that are about to land
-    if(f.dashCd<=0) for(const s of this.shots){ if(this.mates(s.own,f)||A.seen.has(s)) continue; const dx=f.x-s.x, dz=f.z-s.z, d=Math.hypot(dx,dz), v=Math.hypot(s.vx,s.vz)||1; if(d<4&&(dx*s.vx+dz*s.vz)/(d*v)>.93){ A.seen.add(s); if(R()<sk*(s.heavy?.75:.3)){ const q=R()<.5?1:-1; I.mx=s.vz/v*q; I.mz=-s.vx/v*q; I.dash=true; A.t=.2; return; } } }
+    if(f.dashCd<=0) for(const s of this.shots){ if(this.mates(s.own,f)||A.seen.has(s)) continue; const dx=f.x-s.x, dz=f.z-s.z, d=Math.hypot(dx,dz), v=Math.hypot(s.vx,s.vz)||1; if(d<4&&(dx*s.vx+dz*s.vz)/(d*v)>.93){ A.seen.add(s); if(R()<sk*(s.heavy?.75+.2*this.edge:.3+.3*this.edge)){ const q=R()<.5?1:-1; I.mx=s.vz/v*q; I.mz=-s.vx/v*q; I.dash=true; A.t=.2; return; } } }
     const tg=A.tg&&A.tg.alive?A.tg:null, dT=tg?Math.hypot(tg.x-f.x,tg.z-f.z):99;
-    if(A.t<=0){ A.t=.16+R()*.12; if(A.seen.size>40) A.seen.clear();
+    if(A.t<=0){ A.t=(.16+R()*.12)*(1-.35*this.edge); if(A.seen.size>40) A.seen.clear();
       // pick someone to fight: close, weak, and not already swarmed
       let best=null, bs=1e9; for(const q of this.f){ if(!q.alive||q.team===f.team) continue; const d=Math.hypot(q.x-f.x,q.z-f.z); let s=d*(.65+.5*q.hp/q.max); for(const o of this.f) if(o!==f&&o.alive&&o.bot&&o.ai.tg===q) s+=o.team===f.team?-2:q.bot?1.5:3.5*(1.2-this.skill); if(q===tg) s-=2.5; if(q===f.by&&f.calm<2) s-=3; if(s<bs){bs=s;best=q;} } A.tg=best;
       const g=this.ring, rd=Math.hypot(f.x-g.x,f.z-g.z); let gx,gz,see=false; if(!best){ I.mx=I.mz=A.wx=A.wz=0; return; }
@@ -244,7 +245,7 @@ export class Game {
     { const k=1-Math.exp(-9*dt); I.mx+=((A.wx||0)-I.mx)*k; I.mz+=((A.wz||0)-I.mz)*k; }
     const q=A.tg; if(!q||I.fire) return; const d=Math.hypot(q.x-f.x,q.z-f.z), v=LEAD[f.el], lt=d/v*sk; I.aim=Math.atan2(q.x+q.vx*lt-f.x,q.z+q.vz*lt-f.z)+A.err;
     if(f.surge>=1&&A.see&&d<(f.el==='water'?7:f.el==='volt'?7:4)){ if(R()<dt*2.5){ I.surge=true; I.hold=false; return; } }
-    if(I.hold){ if(f.charge>=1||(!A.heavy)){ if(A.see||R()<.05){ I.hold=false; I.fire=true; A.wait=(.3+R()*.9)*(1.55-sk); } else if(d>f.d.range*2) I.hold=false; } }
+    if(I.hold){ if(f.charge>=1||(!A.heavy)){ if(A.see||R()<.05){ I.hold=false; I.fire=true; A.wait=(.3+R()*.9)*(1.55-sk-.25*this.edge); } else if(d>f.d.range*2) I.hold=false; } }
     else if(f.cd<=0&&A.wait<=0&&A.see&&d<f.d.range*1.05){ A.heavy=R()<(f.stolen?.55:.3); I.hold=true; }
   }
 }

@@ -129,7 +129,8 @@ export class City {
 #include <colorspace_fragment>
  }`})); sky.renderOrder=-1; g.add(sky);
     // breakables
-    const cb=new Builder(); cb.add(BX(1.15,1.05,1.15,.06),'#c98a4b',0,.55,0,{},-1); for(const s of [1,-1]){ cb.add(BX(1.22,.16,1.22,.03),'#e8b06a',0,.55+s*.44,0,{o:.4},-1); cb.add(BX(.16,1.0,1.21,.02),'#e8b06a',s*.5,.55,0,{o:0},-1); } cb.add(G.sph(.2),'#5ff4ff',0,1.12,0,{sy:.3,g:1,o:.3},-1);
+    // a street speaker: big cone and a small one on the front and back, carry handle on top
+    const cb=new Builder(); cb.add(BX(1.15,1.2,1,.06),'#3f2f6b',0,.62,0,{},-1).add(BX(1.23,.13,1.08,.03),'#ff5f8f',0,1.2,0,{o:.4},-1).add(BX(1.23,.13,1.08,.03),'#ff5f8f',0,.08,0,{o:.4},-1).add(BX(.62,.12,.16,.02),'#fff6e8',0,1.42,0,{o:.5},-1); for(const s of [1,-1]){ cb.add(BX(.1,.2,.16,.02),'#fff6e8',s*.27,1.33,0,{o:.3},-1); cb.add(G.cyl(.4,.4,.08,14),'#fff6e8',0,.5,s*.52,{rx:1.5708,o:.4},-1).add(G.cyl(.3,.3,.1,14),'#1d1426',0,.5,s*.54,{rx:1.5708,o:0},-1).add(G.sph(.15),'#ffc53d',0,.5,s*.58,{sz:.5,o:0},-1).add(G.cyl(.17,.17,.08,12),'#5ff4ff',0,1.01,s*.52,{rx:1.5708,o:.3},-1); }
     const hb=new Builder(); hb.add(G.cyl(.26,.3,.75,12),'#e8392b',0,.4,0,{},-1).add(G.sph(.28),'#e8392b',0,.8,0,{sy:.8},-1).add(G.cyl(.36,.36,.1,12),'#ffd66b',0,.08,0,{},-1).add(G.cyl(.36,.36,.08,12),'#ffd66b',0,.68,0,{o:.4},-1).add(G.cyl(.12,.12,.8,8),'#ffd66b',0,.5,0,{rz:1.5708},-1).add(BX(.12,.14,.12,.02),'#ffd66b',0,1.05,0,{},-1);
     const cg=cb.merge(), hg=hb.merge(), tm=toon(L.rim,.12), om=outline(.03);
     this.props=map.props.map(p=>{ const o=new T.Group(), q=p.k==='crate'?cg:hg, m1=new T.Mesh(q,tm); m1.castShadow=true; o.add(m1,new T.Mesh(q.line,om)); o.position.set(p.x,0,p.z); if(p.k==='crate') o.rotation.y=R()*.6; g.add(o); return o; });

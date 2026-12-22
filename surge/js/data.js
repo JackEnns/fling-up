@@ -106,13 +106,13 @@ export const FEATS = {
   streak5:{ n:'On Fire', d:'Get 5 KOs in one match', k:'maxKos', to:5, id:'cinder' },
   hydrants:{ n:'Flood Warning', d:'Smash 25 hydrants', k:'hyd', to:25, id:'rip' },
   wins10:{ n:'Winner Winner', d:'Win 10 matches', k:'wins', to:10, id:'jolt' },
-  crates:{ n:'Demolition', d:'Smash 100 crates', k:'crates', to:100, id:'slab' },
+  crates:{ n:'Demolition', d:'Smash 100 speakers', k:'crates', to:100, id:'slab' },
   frozen:{ n:'Brain Freeze', d:'Freeze 75 rivals', k:'frozen', to:75, id:'nix' },
   dodges:{ n:'Untouchable', d:'Dodge 40 attacks with your dash', k:'dodges', to:40, id:'zeph' },
 };
 export const FUSEPAY = 500; // for discovering all 15 fusions
 export const JOBS = [ // one from each group every day, the same for everyone
-  [ { k:'games', to:3, d:'Play 3 matches', c:40 }, { k:'crates', to:4, d:'Smash 4 crates', c:40 }, { k:'surge', to:3, d:'Use your surge 3 times', c:40 }, { k:'hyd', to:2, d:'Smash 2 hydrants', c:40 } ],
+  [ { k:'games', to:3, d:'Play 3 matches', c:40 }, { k:'crates', to:4, d:'Smash 4 speakers', c:40 }, { k:'surge', to:3, d:'Use your surge 3 times', c:40 }, { k:'hyd', to:2, d:'Smash 2 hydrants', c:40 } ],
   [ { k:'kos', to:6, d:'Get 6 KOs', c:70 }, { k:'fus', to:6, d:'Set off 6 fusions', c:70 }, { k:'steals', to:5, d:'Steal 5 elements', c:70 }, { k:'dodges', to:3, d:'Dodge 3 attacks', c:70 } ],
   [ { k:'top3', to:3, d:'Finish in the top 3 three times', c:110 }, { k:'wins', to:1, d:'Win a match', c:110 }, { k:'dealt', to:9000, d:'Deal 9,000 damage', c:110 } ],
 ];
@@ -121,5 +121,5 @@ export const JOBALL = 80; // bonus for finishing all three
 // one special rule a day, by day of the week (Sunday first), the same for everyone
 export const TWISTS = [
   { k:'surge', n:'Surge Party', d:'Your surge fills five times faster' }, { k:'flood', n:'Flooded', d:'Puddles everywhere. Zap them, freeze them' }, { k:'quick', n:'Quick Charge', d:'Charged attacks power up twice as fast' },
-  { k:'ice', n:'Black Ice', d:'The whole street is slippery' }, { k:'crates', n:'Crate Rush', d:'Smashed crates and hydrants come back' }, { k:'fuse', n:'Fusion Fever', d:'Everyone starts with a stolen element' }, { k:'tiny', n:'Small Fry', d:'Everyone is tiny and very fast' } ];
+  { k:'ice', n:'Black Ice', d:'The whole street is slippery' }, { k:'crates', n:'Block Party', d:'Smashed speakers and hydrants come back' }, { k:'fuse', n:'Fusion Fever', d:'Everyone starts with a stolen element' }, { k:'tiny', n:'Small Fry', d:'Everyone is tiny and very fast' } ];
 export const TWISTPAY = 100; // first twist win each day

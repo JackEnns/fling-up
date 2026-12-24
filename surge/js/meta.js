@@ -81,7 +81,7 @@ export function merge(s,c,how,base){
   for(const id in c.drips) if(isO(c.drips[id])){ s.drips[id]=s.drips[id]||{0:1}; for(const i in c.drips[id]) if(c.drips[id][i]) s.drips[id][i]=1; }
   for(const k of ['drip','gear']) for(const i in c[k]) if(newer||s[k][i]==null) s[k][i]=c[k][i]; if(newer){ if(s.own[c.cur]) s.cur=c.cur; if(num(c.skill)) s.skill=c.skill; }
   if(isO(c.gift)&&(c.gift.d>s.gift.d||c.gift.d===s.gift.d&&c.gift.n>s.gift.n)) s.gift={d:String(c.gift.d),n:num(c.gift.n)?c.gift.n:0};
-  if(typeof c.tw==='string'&&c.tw>s.tw) s.tw=c.tw;
+  if(typeof c.tw==='string'&&c.tw>s.tw) s.tw=c.tw; if(isO(c.blk)&&newer) s.blk=how==='switch'?{...s.blk,...c.blk}:{...c.blk};
   if(isO(c.rk)&&num(c.rk.p)&&num(c.rk.n)){ const a=s.rk, b=c.rk, top=Math.max(a?.paid||0,b.paid||0), cr=Math.max(a?.crowns||0,b.crowns||0); if(!a||b.s>a.s||b.s===a.s&&(b.n>a.n||b.n===a.n&&b.p>a.p)) s.rk={...b}; s.rk.paid=top; s.rk.crowns=cr; }
   if(c.jobs&&c.jobs.d===day()){ if(!s.jobs||s.jobs.d!==c.jobs.d) s.jobs=c.jobs; else for(let k=0;k<3;k++){ s.jobs.p[k]=Math.max(s.jobs.p[k],c.jobs.p[k]||0); s.jobs.done[k]=s.jobs.done[k]||c.jobs.done[k]; s.jobs.all=s.jobs.all||c.jobs.all; } }
   for(const id of ORDER) if(!hasDrip(s,id,s.drip[id]||0)) s.drip[id]=0; return s; }

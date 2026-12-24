@@ -7,6 +7,7 @@ import { City } from './city.js';
 import { Map2 } from './map.js';
 import * as S from './audio.js';
 import { SCR, Pace } from './screen.js';
+import { APP, buzz } from './native.js';
 import { Debris, PARTS } from './debris.js';
 const R=Math.random, V=new T.Vector3(), V2=new T.Vector3();
 
@@ -75,7 +76,7 @@ export class View {
   // pieces fly away from the blast that broke it, or from whoever hit it
   smash(k,p,src,power){ const b=this.boom, L=PARTS[k](), from=b&&this.g.t-b.t<.05&&Math.hypot(b.x-p.x,b.z-p.z)<b.r+1?b:src; this.deb.smash(p.x,p.z,this.fx.q<1?L.filter((_,i)=>i%2===0):L,from,power); }
   jolt(a,x,z){ const k=x==null?1:this.near(x,z); this.shake=Math.min(1.1,this.shake+a*k); }
-  buzz(n){ if(this.vib) try{ navigator.vibrate?.(n) }catch(e){} }
+  buzz(n){ if(this.vib) try{ APP?buzz(n):navigator.vibrate?.(n) }catch(e){} }
   pop(txt,x,z,c,big){ this.pops.push({txt,x,z,c,big,t:0}); if(this.pops.length>7) this.pops.shift(); }
   event(k,...a){ const fx=this.fx, g=this.g, me=g&&g.me; const E={
     light:f=>{ this.say(f,'light',f===me?.28:.12); this.rigs.get(f).play('light',.3); S.sfx('light',this.vol(f.x,f.z),f.el); }, heavy:f=>{ this.say(f,'heavy',f===me?.7:.4); const r=this.rigs.get(f); r.play('heavy',.55); r.squash=.16; S.sfx('heavy',this.vol(f.x,f.z),f.el); fx.ring(f.x,f.z,1.5,f.el,.3,.4); this.jolt(f===me?.28:.08,f.x,f.z); if(f===me) this.buzz(18); },

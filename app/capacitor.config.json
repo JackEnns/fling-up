@@ -1,0 +1,8 @@
+{
+  "appId": "com.playflingup.streetstatic",
+  "appName": "Street Static",
+  "webDir": "www",
+  "backgroundColor": "#1d1426",
+  "zoomEnabled": false,
+  "ios": { "contentInset": "never", "scrollEnabled": false, "allowsLinkPreview": false, "webContentsDebuggingEnabled": false }
+}

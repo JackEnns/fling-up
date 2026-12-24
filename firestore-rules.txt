@@ -89,10 +89,24 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == to;
       allow create: if signedIn() && request.auth.uid == uid && to != uid
         && request.resource.data.keys().hasOnly(['n', 't'])
+        && !exists(/databases/$(database)/documents/ss_blocks/$(to)/b/$(uid))
         && ownsSurge(request.resource.data.n) && request.resource.data.t == request.time;
       allow update: if signedIn() && request.auth.uid == to
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x']) && request.resource.data.x == true;
       allow delete: if signedIn() && (request.auth.uid == to || (request.auth.uid == uid && !('x' in resource.data)));
+    }
+    match /ss_blocks/{me}/b/{them} {
+      allow delete: if signedIn() && request.auth.uid == me;
+      allow create, update: if signedIn() && request.auth.uid == me && them != me
+        && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+    }
+    // reports: players can send them, only the owner can read them (in the Firebase console)
+    match /ss_reports/{who}/by/{uid} {
+      allow create, update: if signedIn() && request.auth.uid == uid && who != uid
+        && request.resource.data.keys().hasOnly(['n', 'why', 't'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 16
+        && request.resource.data.why in ['Bad username', 'Cheating', 'Bothering me', 'Something else']
+        && request.resource.data.t == request.time;
     }
     match /ss_friends/{a}/f/{b} {
       allow read: if signedIn() && request.auth.uid == a;

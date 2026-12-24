@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Copy the rules</title><meta name="robots" content="noindex">
+<style>body{margin:0 auto;max-width:560px;padding:28px 18px;background:#fff6e8;color:#1d1426;font:19px/1.5 system-ui,sans-serif}button{display:block;width:100%;font:700 24px system-ui,sans-serif;padding:22px;border:0;background:#1d1426;color:#ffd90f;margin:18px 0}textarea{box-sizing:border-box;width:100%;height:120px;font:12px monospace}a{color:inherit;font-weight:700}</style></head>
+<body><h1>Firebase rules</h1><button id="b" disabled>Loading...</button><p id="o" role="status">Tap the button, then paste the rules in Firebase.</p>
+<p><a href="https://console.firebase.google.com/project/fling-up/firestore/databases/-default-/rules" target="_blank" rel="noopener">Open Firebase rules</a></p><textarea id="t" readonly aria-label="The rules"></textarea>
+<script>
+const b=document.getElementById('b'), t=document.getElementById('t'), o=document.getElementById('o');
+fetch('firestore-rules.txt?c='+Date.now(),{cache:'no-store'}).then(r=>{ if(!r.ok) throw 0; return r.text(); }).then(x=>{ t.value=x; b.disabled=false; b.textContent='Copy the rules'; }).catch(()=>{ b.textContent='Could not load'; o.textContent='Check your internet and reload this page.'; });
+b.onclick=async()=>{ let ok=true; try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.focus(); t.setSelectionRange(0,t.value.length); ok=document.execCommand('copy'); } b.textContent=ok?'Copied':'Did not copy'; o.textContent=ok?'Now tap Open Firebase rules below.':'Press and hold the box below, tap Select All, then Copy.'; setTimeout(()=>b.textContent='Copy the rules',3000); };
+</script></body></html>

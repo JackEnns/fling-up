@@ -49,8 +49,10 @@ export class Game {
     for(let i=this.later.length;i--;){ const l=this.later[i]; if((l.t-=dt)<=0){ this.later.splice(i,1); l.fn(); } }
     if(go&&!this.train) this.stepRing(dt); if(go) this.stepBack(dt);
     for(const f of this.f) if(f.alive){ if(f.bot&&go) this.train&&f!==this.me?this.dummy(f,dt):this.think(f,dt); if(f.pois) this.stepPois(f,dt); if(f.alive) this.stepF(f,dt,go); }
-    // bodies push apart
-    const A=this.f; for(let i=0;i<A.length;i++) for(let j=i+1;j<A.length;j++){ const a=A[i],b=A[j]; if(!a.alive||!b.alive) continue; const dx=b.x-a.x, dz=b.z-a.z, q=dx*dx+dz*dz; if(q<1.1&&q>1e-6){ const l=Math.sqrt(q), m=(1.05-l)/2*(1-Math.exp(-14*dt)), nx=dx/l, nz=dz/l; if(m>0){ const c=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz; if(c>0){ const w=c*.5*(1-Math.exp(-16*dt)); a.vx-=nx*w; a.vz-=nz*w; b.vx+=nx*w; b.vz+=nz*w; } a.x-=dx/l*m; a.z-=dz/l*m; b.x+=dx/l*m; b.z+=dz/l*m; } } }
+    // bodies push apart; the heavier one gives way less
+    const A=this.f; for(let i=0;i<A.length;i++) for(let j=i+1;j<A.length;j++){ const a=A[i],b=A[j]; if(!a.alive||!b.alive) continue; const dx=b.x-a.x, dz=b.z-a.z, q=dx*dx+dz*dz; if(q<1.1&&q>1e-6){ const l=Math.sqrt(q), m=(1.05-l)/2*(1-Math.exp(-14*dt)), nx=dx/l, nz=dz/l; if(m>0){ const A2=2*b.d.mass/(a.d.mass+b.d.mass), B2=2-A2, c=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz; if(c>0){ const w=c*.5*(1-Math.exp(-16*dt)); a.vx-=nx*w*A2; a.vz-=nz*w*A2; b.vx+=nx*w*B2; b.vz+=nz*w*B2; } a.x-=nx*m*A2; a.z-=nz*m*A2; b.x+=nx*m*B2; b.z+=nz*m*B2;
+      // someone knocked flying passes the push on to whoever they hit
+      const k=(a.kx-b.kx)*nx+(a.kz-b.kz)*nz; if(k>4){ const w=k*.62; a.kx-=nx*w*A2; a.kz-=nz*w*A2; b.kx+=nx*w*B2; b.kz+=nz*w*B2; this.ev('thud',(a.x+b.x)/2,(a.z+b.z)/2,k,a,b); } } } }
     this.stepShots(dt); this.stepZones(dt); this.stepAmps(dt); this.stepOrbs(dt);
     for(let i=this.map.walls.length;i--;){ const w=this.map.walls[i]; if((w.t-=dt)<=0||w.hp<=0){ this.map.walls.splice(i,1); this.ev('wallgone',w); } }
   }
@@ -104,7 +106,7 @@ export class Game {
       const k=1-Math.exp(-(f.slip>0?4:26)*dt); f.wx=(f.wx||0)+(tx-(f.wx||0))*k; f.wz=(f.wz||0)+(tz-(f.wz||0))*k; const g=1-Math.exp(-(f.slip>0?2.4:tx||tz?15:12)*dt); f.vx+=(f.wx-f.vx)*g; f.vz+=(f.wz-f.vz)*g; if(!tx&&!tz&&f.slip<=0&&Math.hypot(f.vx,f.vz)<.06) f.vx=f.vz=0; }
     if(f.dash>0){ f.wx=f.vx; f.wz=f.vz; } if(f.freeze>0) f.vx=f.vz=f.wx=f.wz=0;
     f.x+=(f.vx+f.kx)*dt; f.z+=(f.vz+f.kz)*dt; const kk=Math.exp(-6*dt); f.kx*=kk; f.kz*=kk; const ox=f.x, oz=f.z; this.map.push(f,f.r); this.map.push(f,f.r);
-    { const nx=f.x-ox, nz=f.z-oz, l=Math.hypot(nx,nz); if(l>1e-5) for(const [a,b] of [['vx','vz'],['kx','kz']]){ const d=(f[a]*nx+f[b]*nz)/l; if(d<0){ f[a]-=nx/l*d; f[b]-=nz/l*d; } } } // glide along walls
+    { const nx=f.x-ox, nz=f.z-oz, l=Math.hypot(nx,nz); if(l>1e-5) for(const [a,b] of [['vx','vz'],['kx','kz']]){ const d=(f[a]*nx+f[b]*nz)/l, e=a==='kx'&&d<-4.5?1.38:1; if(d<0){ f[a]-=nx/l*d*e; f[b]-=nz/l*d*e; } if(e>1) this.ev('thud',f.x-nx/l*f.r,f.z-nz/l*f.r,-d,f); } } // glide along walls, bounce off when knocked into one hard
     if(!out&&f.cd<=.12&&!f.holding&&f.surging<=0){ const l=Math.hypot(f.vx,f.vz); if(l>.6) f.face+=angd(f.face,Math.atan2(f.vx,f.vz))*(1-Math.exp(-13*dt)); }
   }
   shoot(f,a,o){ const s={ x:f.x+Math.sin(a)*.75, z:f.z+Math.cos(a)*.75, a, own:f, el:f.el, r:.22, hits:new Set(), t:0, kind:f.el, ...o }; s.vx=Math.sin(a)*o.v; s.vz=Math.cos(a)*o.v; s.life=o.range/o.v; this.shots.push(s); this.ev('shot',s); return s; }
@@ -173,7 +175,7 @@ export class Game {
   hit(f,d,src,el,o={}){
     if(!f.alive) return false; if(f.inv>0){ this.ev('dodge',f); return false; }
     if(f.freeze>0&&o.heavy){ d*=1.25; f.freeze=0; this.ev('shatter',f); }
-    if(o.kb){ f.kx+=(o.dx||0)*o.kb; f.kz+=(o.dz||0)*o.kb; } if(o.stun) f.stun=Math.max(f.stun,o.stun); if(o.freeze) this.chill(f,o.freeze,src); if(o.slow){ f.slow=Math.max(f.slow>0?f.slow:0,o.slow); f.slowBy=.6; } if(o.lift) this.lift(f,o.lift); if(o.poison) this.poison(f,src,2.5,o.poison);
+    if(o.kb){ const k=o.kb*f.d.mass**-.55; f.kx+=(o.dx||0)*k; f.kz+=(o.dz||0)*k; } if(o.stun) f.stun=Math.max(f.stun,o.stun); if(o.freeze) this.chill(f,o.freeze,src); if(o.slow){ f.slow=Math.max(f.slow>0?f.slow:0,o.slow); f.slowBy=.6; } if(o.lift) this.lift(f,o.lift); if(o.poison) this.poison(f,src,2.5,o.poison);
     const m=f.mark; this.hurt(f,d,src,el,o); if(!f.alive) return true;
     if(o.heavy&&m&&m.el!==el&&f.reactCd<=0&&src&&!o.fused){ f.reactCd=2.2; f.mark=null; this.fuse(src,el,m.el,f.x,f.z,.55,true); } else if(el) f.mark={el,t:3};
     return true;

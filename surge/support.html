@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Help - Street Static</title><meta name="robots" content="noindex">
+<style>body{margin:0 auto;max-width:640px;padding:24px 18px 60px;background:#fff6e8;color:#1d1426;font:18px/1.5 system-ui,sans-serif}h1{font-size:30px;line-height:1.1}h2{font-size:21px;margin:28px 0 4px}p{margin:6px 0}label{display:block;font-weight:700;margin-top:12px}input,textarea{display:block;box-sizing:border-box;width:100%;font:inherit;padding:10px;border:3px solid #1d1426;background:#fff;color:#1d1426;border-radius:0}button{font:inherit;font-weight:700;margin-top:14px;padding:12px 22px;border:0;background:#1d1426;color:#fff6e8}[hidden]{display:none}</style></head>
+<body>
+<h1>Street Static help</h1>
+<h2>I lost my progress</h2>
+<p>Open Account and sign in the same way you did before. If you never signed in, progress is only saved on the phone or browser you played on.</p>
+<h2>I forgot my password</h2>
+<p>Open Account and tap "Forgot password". The email comes from "fling-up", our other game. Check your spam folder too.</p>
+<h2>Someone has a bad name or is bothering me</h2>
+<p>Open Friends, tap the player, then tap Report or Block. Blocking is instant and they are not told.</p>
+<h2>I want to delete my account</h2>
+<p>Open Account and tap "Delete my account and progress" twice. It is deleted right away and cannot be undone.</p>
+<h2>The game is slow</h2>
+<p>Turn off Low Power Mode and close other apps.</p>
+<form id="f" hidden><h2>Send us a message</h2><label>What happened?<textarea name="message" rows="5" maxlength="2000" required></textarea></label><label>Your email, if you want a reply<input name="email" type="email" maxlength="120" autocomplete="email"></label><button>Send</button><p id="o" role="status"></p></form>
+<p style="margin-top:28px"><a href="privacy.html">Privacy</a></p>
+<script>
+const KEY=''; // free Web3Forms key: messages are emailed to the owner. Public by design. Empty hides the form
+const f=document.getElementById('f'), o=document.getElementById('o'); f.hidden=!KEY;
+f.onsubmit=async e=>{ e.preventDefault(); const b=f.querySelector('button'), d=Object.fromEntries(new FormData(f)); b.disabled=true; o.textContent='Sending...'; if(!d.email) delete d.email; try{ const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:'Street Static message',...d})}); if(!r.ok) throw 0; f.reset(); o.textContent='Sent. Thank you.'; }catch(x){ o.textContent='That did not send. Check your internet and try again.'; } b.disabled=false; };
+</script>
+</body></html>

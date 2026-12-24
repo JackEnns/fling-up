@@ -5,3 +5,4 @@ ios/App/build/
 ios/App/output/
 ios/DerivedData/
 ios/App/CapApp-SPM/.build/
+ios/App/CapApp-SPM/symlinks/

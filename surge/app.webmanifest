@@ -1,7 +1,7 @@
 {
-  "name": "Street Surge",
-  "short_name": "Street Surge",
-  "description": "A 3D street fight with six elements.",
+  "name": "Street Fusion",
+  "short_name": "Street Fusion",
+  "description": "A 3D street fight with eleven elements.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

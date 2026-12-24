@@ -1,7 +1,7 @@
 # FLING UP! project notes
 
 Live site: https://playflingup.com (GitHub Pages, custom domain registered at Cloudflare; www redirects to the apex).
-Every push to `main` deploys automatically through `.github/workflows/pages.yml` (GitHub Actions source). If a deploy fails with "No artifacts named github-pages", it's a GitHub hiccup: rerun it.
+Every push to `main` deploys automatically through `.github/workflows/pages.yml` (GitHub Actions source). If a deploy fails with "No artifacts named github-pages", it's a GitHub hiccup: start a fresh run (Actions → Deploy website → Run workflow). Re-running the failed one leaves a second upload behind and then fails with "Multiple artifacts".
 
 ## The game
 - Everything is in `index.html`: a single-file HTML5 canvas game with no build step. Fonts are Lilita One and Nunito from Google Fonts.

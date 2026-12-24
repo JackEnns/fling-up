@@ -5,14 +5,17 @@ on:
     branches: [claude/tender-thompson-yn3zzk]
     paths: ['app/**', '.github/workflows/ios.yml']
   workflow_dispatch:
+    inputs:
+      mac:
+        default: macos-latest
 permissions:
   contents: read
 concurrency:
-  group: ios-test
+  group: ios-test-${{ inputs.mac || 'macos-latest' }}
   cancel-in-progress: true
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +27,7 @@ jobs:
       - name: Build
         working-directory: app/ios/App
         run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)" || true
           xcodebuild -version
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 build | grep -E "error:|warning: .*App/App|BUILD|FAILED" 

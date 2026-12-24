@@ -44,7 +44,7 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 - [x] Open **Gmail** → find the Web3Forms email (check Spam/Promotions)
 - [x] Hold on the long code → **Copy** → paste it to Claude
 - [x] Claude adds it and updates the game
-- [ ] Jack: in the game, tap **Settings → Report a problem**, send "test", then check Gmail
+- [x] Jack: in the game, tap **Settings → Report a problem**, send "test", then check Gmail
 
 ## 2. Analytics with PostHog — DONE (Dec 18)
 **Why:** right now there is zero player data. This shows visits, runs, Daily vs Endless, and Day 1/7/30 retention.

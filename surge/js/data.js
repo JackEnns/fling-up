@@ -1,4 +1,4 @@
-// STREET FUSION: all the numbers and names live here, so balance changes are easy.
+// STREET STATIC: all the numbers and names live here, so balance changes are easy.
 export const EL = {
   fire:  { name:'Fire',      c:'#ff5a1f', c2:'#ffd23e', dark:'#8f1d0c' },
   water: { name:'Water',     c:'#1fa2ff', c2:'#9ff0ff', dark:'#0b4a94' },

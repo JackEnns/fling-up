@@ -52,7 +52,7 @@ service cloud.firestore {
         && (resource == null || request.resource.data.s >= resource.data.s);
       allow delete: if signedIn() && request.auth.uid == uid;
     }
-    // ---- STREET FUSION (the ss_ collections). Nothing above this line changed. ----
+    // ---- STREET STATIC (the ss_ collections). Nothing above this line changed. ----
     function ownsSurge(n) {
       return n is string && n.matches('^[A-Za-z0-9_]{3,16}$')
         && get(/databases/$(database)/documents/ss_names/$(n.lower())).data.uid == request.auth.uid;

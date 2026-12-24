@@ -1,6 +1,6 @@
 {
-  "name": "Street Fusion",
-  "short_name": "Street Fusion",
+  "name": "Street Static",
+  "short_name": "Street Static",
   "description": "A 3D street fight with eleven elements.",
   "start_url": "./",
   "scope": "./",

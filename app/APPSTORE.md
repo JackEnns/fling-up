@@ -5,7 +5,7 @@
 - **Subtitle (30 max):** Steal elements. Last one wins.
 - **Category:** Games, Action. Second: Games, Casual
 - **Price:** Free
-- **Keywords (100 max):** brawler,fight,arena,battle,royale,elements,fire,ice,lightning,offline,3d,duos,ranked,cartoon
+- **Keywords (100 max):** fighter,fight,arena,battle,royale,elements,fire,ice,lightning,offline,3d,duos,ranked,cartoon
 - **Promo text (170 max):** 11 fighters, 11 elements, one street. Knock a rival out, steal their element and fuse it with yours.
 - **Description:**
 
@@ -36,7 +36,7 @@
 - **Note to the reviewer:** "All rivals are computer controlled. The game works fully offline and without an account. Sign-in (Account, top of the home screen) only adds cloud saves and a friends list. Friends can be reported and blocked in Friends. Accounts can be deleted in Account." Also give a test email account.
 
 ## What the owner has to do, in order
-1. Name check by a trademark lawyer.
+1. Name check: owner is skipping the paid lawyer check (Dec 24, 2026). Free searches only.
 2. Publish the newest `firestore-rules.txt` in Firebase.
 3. Free Web3Forms key, so the support page can receive messages (`KEY` in surge/support.html).
 4. Apple Developer Program, $99 US a year. Must be a legal adult, or a parent or guardian joins.

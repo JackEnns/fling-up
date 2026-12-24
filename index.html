@@ -1071,7 +1071,7 @@ function endRun(){
   anFlush();
 }
 const VERSION='1.9';
-const REPORT_KEY='';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
+const REPORT_KEY='d91eb3d8-cbaa-4da9-8c98-903c1825bf18';/* Web3Forms access key: reports are emailed to the game's owner. Public by design. */
 function logErr(e){try{const L=JSON.parse(localStorage.getItem('fling.err')||'[]');L.push({t:new Date().toISOString(),m:String(e&&(e.stack||e.message)||e).slice(0,400)});localStorage.setItem('fling.err',JSON.stringify(L.slice(-6)))}catch(x){}try{if(AN.errs++<5)track('error',{msg:String(e&&e.message||e).slice(0,150)})}catch(x){}}
 addEventListener('error',e=>logErr(e.error||e.message));addEventListener('unhandledrejection',e=>logErr(e.reason));
 const PORTAL='';/* '' on playflingup.com; 'cg' in the CrazyGames build (portal/build.sh sets it) */

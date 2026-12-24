@@ -38,12 +38,12 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 ---
 
 ## 1. Report a problem: turn it on (Jack, 2 min)
-- [ ] Open **Safari** → go to **web3forms.com**
-- [ ] Tap **Create your Access Key** → type your Gmail → tap **Create Access Key**
+- [x] Open **Safari** → go to **web3forms.com**
+- [x] Tap **Create your Access Key** → type your Gmail → tap **Create Access Key**
   - It should only ask for an email. **If it asks for a card, stop and tell Claude.**
-- [ ] Open **Gmail** → find the Web3Forms email (check Spam/Promotions)
-- [ ] Hold on the long code → **Copy** → paste it to Claude
-- [ ] Claude adds it and updates the game
+- [x] Open **Gmail** → find the Web3Forms email (check Spam/Promotions)
+- [x] Hold on the long code → **Copy** → paste it to Claude
+- [x] Claude adds it and updates the game
 - [ ] Jack: in the game, tap **Settings → Report a problem**, send "test", then check Gmail
 
 ## 2. Analytics with PostHog — DONE (Dec 18)

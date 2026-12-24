@@ -13,11 +13,11 @@
 <p>Open Account and tap "Delete my account and progress" twice. It is deleted right away and cannot be undone.</p>
 <h2>The game is slow</h2>
 <p>Turn off Low Power Mode and close other apps.</p>
-<form id="f" hidden><h2>Send us a message</h2><label>What happened?<textarea name="message" rows="5" maxlength="2000" required></textarea></label><label>Your email, if you want a reply<input name="email" type="email" maxlength="120" autocomplete="email"></label><button>Send</button><p id="o" role="status"></p></form>
+<form id="f" hidden><h2>Send us a message</h2><label>What happened?<textarea name="message" rows="5" maxlength="2000" required></textarea></label><label>Your email, if you want a reply<input name="email" type="email" maxlength="120" autocomplete="email"></label><input name="botcheck" type="checkbox" tabindex="-1" aria-hidden="true" style="display:none"><button>Send</button><p id="o" role="status"></p></form>
 <p style="margin-top:28px"><a href="privacy.html">Privacy</a></p>
 <script>
-const KEY=''; // free Web3Forms key: messages are emailed to the owner. Public by design. Empty hides the form
+const KEY='d91eb3d8-cbaa-4da9-8c98-903c1825bf18'; // free Web3Forms key: messages are emailed to the owner. Public by design. Empty hides the form
 const f=document.getElementById('f'), o=document.getElementById('o'); f.hidden=!KEY;
-f.onsubmit=async e=>{ e.preventDefault(); const b=f.querySelector('button'), d=Object.fromEntries(new FormData(f)); b.disabled=true; o.textContent='Sending...'; if(!d.email) delete d.email; try{ const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:'Street Static message',...d})}); if(!r.ok) throw 0; f.reset(); o.textContent='Sent. Thank you.'; }catch(x){ o.textContent='That did not send. Check your internet and try again.'; } b.disabled=false; };
+f.onsubmit=async e=>{ e.preventDefault(); const b=f.querySelector('button'), d=Object.fromEntries(new FormData(f)); b.disabled=true; o.textContent='Sending...'; if(!d.email) delete d.email; try{ const r=await fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},body:JSON.stringify({access_key:KEY,subject:'Street Static message',...d})}); const j=await r.json().catch(()=>({})); if(!r.ok||j.success===false) throw 0; f.reset(); o.textContent='Sent. Thank you.'; }catch(x){ o.textContent='That did not send. Check your internet and try again.'; } b.disabled=false; };
 </script>
 </body></html>

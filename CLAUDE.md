@@ -70,7 +70,7 @@ The full plan with step-by-step instructions is in `CHECKLIST.md`: Report key, t
    - Plan: optional sign-in (Google + email), guest play first, guest progress merges into the account, cloud save in Firestore with security rules, a 13+ age confirmation, and a privacy policy page.
    - Add playflingup.com to Firebase Auth's authorized domains.
 2. Later:
-   - Report form is built (Web3Forms, `REPORT_KEY` in index.html; empty key = copy fallback). Owner still needs to paste the key.
+   - Report form is built (Web3Forms, `REPORT_KEY` in index.html; empty key = copy fallback). Key added Dec 24, 2026; the same key is used by `surge/support.html`.
    - online leaderboards
    - a CrazyGames build with rewarded ads
    - an App Store version (Capacitor, real in-app purchases, haptics)

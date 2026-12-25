@@ -30,7 +30,7 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)" || true
           xcodebuild -version
           set -o pipefail
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 build | grep -E "error:|warning: .*App/App|BUILD|FAILED" 
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) build | grep -E "error:|warning: .*App/App|BUILD|FAILED" 
       - name: Release build compiles too
         working-directory: app/ios/App
         run: |

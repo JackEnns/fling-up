@@ -1,60 +1,24 @@
 name: Test iPhone app
 # Builds the app on an online Mac and checks it on a virtual iPhone. Nothing is sent to Apple.
+# Only runs by hand: GitHub has been short of Macs since late 2026 and every failed try emails the owner. codemagic.yaml does the same test.
 on:
-  push:
-    branches: [claude/tender-thompson-yn3zzk]
-    paths: ['app/**', '.github/workflows/ios.yml']
   workflow_dispatch:
     inputs:
       mac:
         default: macos-latest
 permissions:
   contents: read
-concurrency:
-  group: ios-test-${{ inputs.mac || 'macos-latest' }}
-  cancel-in-progress: true
 jobs:
   test:
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci && npm run sync
-        working-directory: app
-      - name: Build
-        working-directory: app/ios/App
-        run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)" || true
-          xcodebuild -version
-          set -o pipefail
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=$(uname -m) build | grep -E "error:|warning: .*App/App|BUILD|FAILED" 
-      - name: Release build compiles too
-        working-directory: app/ios/App
-        run: |
-          set -o pipefail
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD|FAILED"
-          du -sh build/Build/Products/Release-iphoneos/App.app
-          plutil -p build/Build/Products/Release-iphoneos/App.app/Info.plist
-          ls build/Build/Products/Release-iphoneos/App.app
-      - name: Open it on a virtual iPhone
-        run: |
-          mkdir -p out
-          xcrun simctl list devices available | grep iPhone
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];L=[x for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name']];P=[x for x in L if 'Pro Max' in x['name']] or L;print(P[-1]['udid'])")
-          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -1
-          xcrun simctl install $ID app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
-          export SIMCTL_CHILD_SELFTEST=$PWD/app/selftest.js SIMCTL_CHILD_SELFTEST_OUT=$PWD/out/result.txt
-          xcrun simctl launch $ID com.playflingup.streetstatic
-          sleep 1; xcrun simctl io $ID screenshot out/1-launch.png
-          for i in $(seq 60); do [ -f out/result.txt ] && break; sleep 5; [ $i = 6 ] && xcrun simctl io $ID screenshot out/2-early.png; done
-          xcrun simctl io $ID screenshot out/3-match.png
-          xcrun simctl spawn $ID log show --last 6m --style compact --predicate 'process == "App"' | grep -iE "error|fault|crash" | tail -40 > out/log.txt || true
-          cat out/result.txt
-          unset SIMCTL_CHILD_SELFTEST; xcrun simctl terminate $ID com.playflingup.streetstatic; xcrun simctl launch $ID com.playflingup.streetstatic; sleep 45; xcrun simctl io $ID screenshot out/4-menu.png
-          ! grep -q FAIL out/result.txt
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | grep -vi beta | sort -V | tail -1)" || true
+      - run: bash app/test-mac.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

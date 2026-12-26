@@ -1,0 +1,14 @@
+# Free online Mac (codemagic.io), used because GitHub keeps running out of Macs. Only runs when started by hand.
+workflows:
+  test-iphone-app:
+    name: Test iPhone app
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Build and test on a virtual iPhone
+        script: bash app/test-mac.sh
+    artifacts:
+      - out/*

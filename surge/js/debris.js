@@ -10,7 +10,7 @@ const DISC=(()=>{ const C=[], F=[]; for(const y of [-1,1]) for(let i=0;i<SIDES;i
 export class Debris {
   constructor(scene,mat,line){
     this.L=[]; let o=0; for(let i=0;i<BOXES+DISCS;i++){ const S=i<BOXES?BOX:DISC; this.L.push({S,o,on:false,w:S.C.map(()=>[0,0,0]),c:S.C.map(()=>[0,0,0]),q:[0,0,0,1],m:new Float32Array(9)}); o+=S.F.length; }
-    this.n=o; const g=this.geo=new T.BufferGeometry(); for(const k of ['position','normal','color','aFx','aN']){ const a=new T.BufferAttribute(new Float32Array(o*3),3); if(k!=='aFx') a.setUsage(T.DynamicDrawUsage); g.setAttribute(k,a); } const fx=g.attributes.aFx.array; for(let i=0;i<o;i++) fx[i*3+2]=.75;
+    this.n=o; const g=this.geo=new T.BufferGeometry(); for(const k of ['position','normal','color','aFx','aN']){ const a=new T.BufferAttribute(new Float32Array(o*3),3); if(k!=='aFx') a.setUsage(T.DynamicDrawUsage); g.setAttribute(k,a); } const fx=g.attributes.aFx.array; for(let i=0;i<o;i++) fx[i*3+2]=.75; const mt=new Float32Array(o*3); for(let i=0;i<o;i++){ mt[i*3]=.55; mt[i*3+2]=3.4; } g.setAttribute('aMt',new T.BufferAttribute(mt,3)); const uv=new Float32Array(o*2); for(let i=0;i<o*2;i++) uv[i]=(i%3)*.2; g.setAttribute('uv',new T.BufferAttribute(uv,2));
     this.mesh=new T.Mesh(g,mat); this.line=new T.Mesh(g,line); this.mesh.castShadow=true; for(const m of [this.mesh,this.line]){ m.frustumCulled=false; m.visible=false; scene.add(m); } this.acc=0; this.live=0; this.hitV=0; this.hitX=0; this.hitZ=0;
   }
   use(mat,line){ this.mesh.material=mat; this.line.material=line; }

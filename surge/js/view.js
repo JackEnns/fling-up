@@ -2,6 +2,7 @@
 import * as T from './three.js';
 import { EL, FUSE } from './data.js';
 import { Rig, G, toon, uTime } from './rig.js';
+import { flat, grade, setSky, STUDIO } from './mat.js';
 import { FX, COL } from './fx.js';
 import { City } from './city.js';
 import { Map2 } from './map.js';
@@ -13,11 +14,11 @@ const R=Math.random, V=new T.Vector3(), V2=new T.Vector3();
 
 export class View {
   constructor(canvas,arena='block'){
-    this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); this.r.shadowMap.enabled=true; this.r.shadowMap.type=T.PCFShadowMap;
+    this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); this.r.shadowMap.enabled=true; this.r.shadowMap.type=T.PCFShadowMap; grade(this.r);
     this.s=new T.Scene(); this.cam=new T.PerspectiveCamera(38,1,.5,260); this.pace=new Pace(matchMedia('(pointer:coarse)').matches?[2.5,2.1,1.75,1.5]:[2,1.75,1.5,1.25]); this.cap=this.pace.cap;
     const sun=this.sun=new T.DirectionalLight('#ffd9a0',2.7); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60}); sun.shadow.bias=-.002; sun.shadow.normalBias=.04; this.hemi=new T.HemisphereLight('#ffdcec','#7a4f9a',1.75); this.s.add(sun,sun.target,this.hemi);
     this.setArena(arena); this.fx=new FX(this.s); this.fx.cam=this.cam; this.deb=new Debris(this.s,this.city.tm,this.city.om); this.rigs=new Map(); this.shake=0; this.zoom=1; this.look=new T.Vector3(); this.dmg=[]; this.feed=[]; this.pops=[];
-    const B=this.B={}, mats={}; const sh=(g,c,o={})=>new T.Mesh(g,mats[c+(o.e??.55)]||(mats[c+(o.e??.55)]=new T.MeshToonMaterial({color:c,emissive:c,emissiveIntensity:o.e??.55}))); this.sh=sh;
+    const B=this.B={}, mats={}; const sh=(g,c,o={})=>new T.Mesh(g,mats[c+(o.e??.55)]||(mats[c+(o.e??.55)]=flat(c,{e:o.e??.55,r:.3}))); this.sh=sh;
     B.make={ fire:()=>sh(G.sph(.2),'#ffc23e',{e:1}), fireball:()=>sh(G.sph(.42),'#ff9a1f',{e:1}), water:()=>sh(G.sph(.21),'#4dc4ff'), volt:()=>{ const m=sh(G.gem(.2),'#fff27a',{e:1}); m.scale.set(.6,.6,2.6); return m; }, earth:()=>sh(G.rock(.36),'#a39680',{e:.15}), ice:()=>{ const m=sh(G.gem(.17),'#bff3ff',{e:.7}); m.scale.set(.7,.7,2.2); return m; }, lance:()=>{ const m=sh(G.gem(.32),'#d8f9ff',{e:.8}); m.scale.set(.7,.7,3.4); return m; },
       wind:()=>{ const m=sh(G.tor(.38,.075),'#9dffdf',{e:.8}); m.rotation.order='YXZ'; m.rotation.x=1.45; return m; }, wave:()=>{ const g=new T.Group(); for(let i=0;i<5;i++){ const m=sh(G.sph(.55),i%2?'#1f8fe8':'#37b0ff',{e:.4}); m.position.set((i-2)*.62,.05,-Math.abs(i-2)*.24); m.scale.set(1,1.35-Math.abs(i-2)*.2,.75); g.add(m); const f=sh(G.sph(.3),'#e8fbff',{e:.9}); f.position.set((i-2)*.62,.68-Math.abs(i-2)*.12,.16-Math.abs(i-2)*.24); g.add(f); } return g; }, quake:()=>sh(G.rock(.5),'#8d8172',{e:.1}), moon:()=>{ const g=new T.Group(), m=sh(G.cres(.42,.13,3.6),'#fff3c9',{e:.9}); m.rotation.x=-Math.PI/2; g.add(m); g.rotation.order='YXZ'; return g; }, orb:()=>this.moonBall(.46),
       sound:()=>{ const g=new T.Group(); for(let i=0;i<3;i++){ const m=sh(G.cres(1,.13,2.3),i===1?'#ffd0ea':'#ff4fae',{e:.95}); m.rotation.set(-Math.PI/2,0,-Math.PI/2); m.position.set(0,0,-1.1-i*.34); m.scale.setScalar(1-i*.16); g.add(m); } return g; },
@@ -28,7 +29,7 @@ export class View {
       shadow:()=>{ const m=sh(G.gem(.36),'#e0284f',{e:.8}); return m; },
       amp:()=>{ const g=new T.Group(); g.add(sh(G.box(.95,1.35,.8,.08),'#2a2036',{e:.12})); for(const y of [-.28,.36]){ const r=y<0?.32:.2; for(const z of [.41,-.41]){ const a=sh(G.cyl(r,r,.06),'#ff4fae',{e:.8}), b=sh(G.cyl(r*.7,r*.7,.1),'#1d1426',{e:.1}), d=sh(G.sph(r*.32),'#5ff4ff',{e:1}); for(const m of [a,b]) m.rotation.x=Math.PI/2; for(const m of [a,b,d]){ m.position.set(0,y,z); g.add(m); } } } return g; } };
     this.big=this.moonBall(1); this.big.visible=false; this.s.add(this.big); this.dark=0;
-    this.ices=[]; for(let i=0;i<8;i++){ const m=new T.Mesh(G.box(1.35,2.1,1.35,.18),new T.MeshToonMaterial({color:'#bff0ff',emissive:'#6fc8f0',emissiveIntensity:.35,transparent:true,opacity:.5})); m.visible=false; m.renderOrder=3; this.s.add(m); this.ices.push(m); }
+    this.ices=[]; for(let i=0;i<8;i++){ const m=new T.Mesh(G.box(1.35,2.1,1.35,.18),flat('#bff0ff',{r:.06,x:{emissive:'#6fc8f0',emissiveIntensity:.3,transparent:true,opacity:.5}})); m.visible=false; m.renderOrder=3; this.s.add(m); this.ices.push(m); }
     // aiming guide
     this.aimM=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime,c:{value:new T.Color()},q:{value:0},fan:{value:0}},vertexShader:'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 u; uniform vec3 c; uniform float q,uTime,fan; void main(){ float x=abs(u.x-.5)*2.; float w=mix(1.,.12+.88*u.y,fan); if(x>w) discard; float e=step(w-.13*mix(1.,.6,fan),x); float fill=step(u.y,q); float ch=step(.5,fract(u.y*7.-uTime*(1.5+q*3.)+x*.35)); vec3 k=mix(c,vec3(1.),q>=1.?.35+.3*sin(uTime*22.):0.); gl_FragColor=vec4(k,(.2+.24*fill+.12*ch*fill+.5*e)*(1.-.55*u.y));
 #include <colorspace_fragment>
@@ -41,13 +42,13 @@ export class View {
   // a small moon with craters
   moonBall(r){ const g=new T.Group(); const a=this.sh(G.sph(r),'#fff3c9',{e:.75}); g.add(a); for(const [x,y,z,k] of [[.5,.6,.55,.24],[-.55,.35,.7,.3],[.1,-.3,.93,.2],[-.2,.93,.15,.26],[.8,-.1,.5,.17],[-.75,-.4,.45,.2],[.35,.85,-.3,.2],[-.5,.6,-.55,.25]]){ const m=this.sh(G.sph(r*k),'#cbb9f0',{e:.55}); m.position.set(x*r*.9,y*r*.9,z*r*.9); m.lookAt(0,0,0); m.scale.z=.35; g.add(m); } return g; }
   // swap the place you fight in; done between screens because it takes a moment
-  setArena(k){ if(this.city?.kind===k) return; this.city?.dispose(); this.city=new City(this.s,new Map2(k)); this.deb?.clear(); this.deb?.use(this.city.tm,this.city.om); const L=this.city.look; this.sun.color.set(L.sun[0]); this.sun.intensity=L.sun[1]; this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity=L.hemi[2]; if(this.warmed){ this.warmed=false; this.warm(); } }
-  sharpen(){ const p=this.pace, n=p.low?1024:2048, s=this.sun.shadow; this.cap=p.cap; this.fx.q=p.low?.6:1; if(s.mapSize.x!==n){ s.mapSize.set(n,n); s.map?.dispose(); s.map=null; } this.resize(); }
+  setArena(k){ if(this.city?.kind===k) return; this.city?.dispose(); this.city=new City(this.s,new Map2(k)); this.deb?.clear(); this.deb?.use(this.city.tm,this.city.om); if(this.pace.low) for(const m of this.city.small) m.visible=false; const L=this.city.look; this.sun.color.set(L.sun[0]); this.sun.intensity=L.sun[1]; this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity=L.hemi[2]; this.r.toneMappingExposure=L.exp; if(this.warmed){ this.warmed=false; this.warm(); } }
+  sharpen(){ const p=this.pace, n=p.low?1024:2048, s=this.sun.shadow; this.cap=p.cap; this.fx.q=p.low?.6:1; for(const m of this.city.small) m.visible=!p.low; if(s.mapSize.x!==n){ s.mapSize.set(n,n); s.map?.dispose(); s.map=null; } this.resize(); }
   resize(){ const w=SCR.w,h=SCR.h; this.w=w; this.h=h; this.r.setPixelRatio(Math.min(devicePixelRatio||1,this.cap)); this.r.setSize(w,h,false); this.cam.aspect=w/h; this.cam.updateProjectionMatrix(); }
   /* ---------- menu ---------- */
   hero(id,drip,gear){ if(this.H) this.H.dispose(); this.H=new Rig(id,drip,gear,true); this.H.g.position.set(0,.37,2); this.s.add(this.H.g); this.podM.color.set(EL[this.H.def.el].c); this.H.squash=.25; this.fx.ring(0,2,2.6,this.H.def.el,.5,.35,.4); }
   shine(r,x,y,z,dt){ const a=r.skin.aura; if(!a||R()>dt*13) return; const c=a===2?['#ffd90f','#ffffff']:[r.skin.c.wing,r.skin.c.wing2]; this.fx.p(x+(R()-.5)*1.3,y+R()*1.6,z+(R()-.5)*1.1,{sh:a===2?1:4,add:1,c:c[R()*2|0],size:.16+R()*.16,life:.7,vy:.9,vr:3}); }
-  snow(x,z,dt,w=13){ if(!this.city.cold) return; if(R()<dt*30*(this.fx.q??1)) this.fx.p(x+(R()-.5)*w*2,w>9?8:5.5,z+(R()-.5)*(w>9?18:7),{sh:2,c:'#ffffff',size:w>9?.24:.11,life:w>9?2.6:2.3,vy:w>9?-3.1:-2.2,vx:.5+R()*.6,al:.95}); }
+  snow(x,z,dt,w=13){ if(!this.city.cold) return; if(R()<dt*30*(this.fx.q??1)) this.fx.p(x+(R()-.5)*w*2,w>9?8:5.5,z+(R()-.5)*(w>9?18:7),{sh:0,c:'#ffffff',size:w>9?.2:.11,life:w>9?2.6:2.3,vy:w>9?-3.1:-2.2,vx:.5+R()*.6,al:.95}); }
   heroMove(k){ if(!this.H||this.H.anim) return; S.say('hero',this.H.id,k||['heavy','laugh','pick'][R()*3|0]); this.H.play('heavy',.75); setTimeout(()=>{ if(this.H){ const e=this.H.def.el; this.H.hand(V); this.fx.flash(V.x,V.y,V.z,e,2); this.fx.ring(0,2,2.4,e,.5,.3,.4); } },90); }
   menu(dt,o){ // o.view: where the fighter sits on screen
     const H=this.H; this.pod.visible=true; if(H){ H.g.visible=true; H.update(dt,o.dance?{dance:1}:{hero:1}); H.g.rotation.y=.12+(o.spin||0); this.shine(H,0,.6,2,dt*1.6); this.snow(0,0,dt,5); H.hand(V); if(!o.dance) this.fx.aura(V.x,V.y,V.z,H.def.el,.55,dt,.16); else if(R()<dt*20) this.fx.p((R()-.5)*7,5.5,R()*4,{sh:4,c:['#ff5f8f','#5ff4ff','#ffd90f','#8dff9e'][R()*4|0],size:.16,life:2.4,vy:-1.5,vr:6,grav:.6}); }
@@ -55,12 +56,14 @@ export class View {
     this.cam.position.set(Math.sin(t*.25)*.35,1.75,2+d); this.cam.lookAt(0,1.55,2); this.cam.setViewOffset(this.w,this.h,-cx*this.w,-cy*this.h,this.w,this.h); this.cam.updateProjectionMatrix(); this.sun.position.set(6,11,14); this.sun.target.position.set(0,0,0); this.sun.target.updateMatrixWorld(); this.city.ring(null); this.aim.visible=this.you.visible=this.pal.visible=false;
     this.fx.update(dt); uTime.value+=dt; this.r.render(this.s,this.cam);
   }
+  booth(){ setSky(STUDIO); this.r.toneMappingExposure=1; return new T.Scene(); }
+  unbooth(pr){ const L=this.city.look; setSky(L.sky); this.r.toneMappingExposure=L.exp; this.r.setPixelRatio(pr); this.resize(); }
   portraits(ids,size=300){ // small head shots for the roster
-    const out={}, s=new T.Scene(), c=new T.PerspectiveCamera(20,1,.1,40), l=new T.DirectionalLight('#ffe2b8',2.8); l.position.set(3,5,6); s.add(l,new T.HemisphereLight('#ffe6f0','#7a4f9a',1.9)); const pr=this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(size,size,false); this.r.setClearColor(0,0); const cv=document.createElement('canvas'); cv.width=cv.height=size;
+    const out={}, s=this.booth(), c=new T.PerspectiveCamera(20,1,.1,40), l=new T.DirectionalLight('#ffe2b8',2.8); l.position.set(3,5,6); s.add(l,new T.HemisphereLight('#ffe6f0','#7a4f9a',1.9)); const pr=this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(size,size,false); this.r.setClearColor(0,0); const cv=document.createElement('canvas'); cv.width=cv.height=size;
     for(const id of ids){ const r=new Rig(id,0,{},true); r.g.scale.setScalar(1); s.add(r.g); for(let i=0;i<30;i++) r.update(1/30,{hero:1}); r.g.rotation.y=.35; c.position.set(0,1.95,5.2); c.lookAt(0,1.82,0); this.r.clear(); this.r.render(s,c); const x=cv.getContext('2d'); x.clearRect(0,0,size,size); x.drawImage(this.r.domElement,0,0,size,size); out[id]=cv.toDataURL(); r.dispose(); }
-    this.r.setPixelRatio(pr); this.resize(); return out; }
+    this.unbooth(pr); return out; }
   // a full picture of your fighter on a clear background, for the share card
-  poster(id,drip,gear,size){ const s=new T.Scene(), c=new T.PerspectiveCamera(24,1,.1,40), l=new T.DirectionalLight('#ffe2b8',2.8); l.position.set(3,5,6); s.add(l,new T.HemisphereLight('#ffe6f0','#7a4f9a',1.9)); const pr=this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(size,size,false); this.r.setClearColor(0,0); const r=new Rig(id,drip,gear,true); s.add(r.g); for(let i=0;i<40;i++) r.update(1/30,{dance:1}); r.g.rotation.y=.3; const up=r.def.moon?.22:0; c.position.set(0,1.7+up,6.6+up*4); c.lookAt(0,1.22+up,0); this.r.clear(); this.r.render(s,c); const cv=document.createElement('canvas'); cv.width=cv.height=size; cv.getContext('2d').drawImage(this.r.domElement,0,0,size,size); r.dispose(); this.r.setPixelRatio(pr); this.resize(); return cv; }
+  poster(id,drip,gear,size){ const s=this.booth(), c=new T.PerspectiveCamera(24,1,.1,40), l=new T.DirectionalLight('#ffe2b8',2.8); l.position.set(3,5,6); s.add(l,new T.HemisphereLight('#ffe6f0','#7a4f9a',1.9)); const pr=this.r.getPixelRatio(); this.r.setPixelRatio(1); this.r.setSize(size,size,false); this.r.setClearColor(0,0); const r=new Rig(id,drip,gear,true); s.add(r.g); for(let i=0;i<40;i++) r.update(1/30,{dance:1}); r.g.rotation.y=.3; const up=r.def.moon?.22:0; c.position.set(0,1.7+up,6.6+up*4); c.lookAt(0,1.22+up,0); this.r.clear(); this.r.render(s,c); const cv=document.createElement('canvas'); cv.width=cv.height=size; cv.getContext('2d').drawImage(this.r.domElement,0,0,size,size); r.dispose(); this.unbooth(pr); return cv; }
   /* ---------- match ---------- */
   begin(g){
     this.setArena(g.map.kind); this.g=g; this.end(); this.g=g; this.cam.clearViewOffset(); this.pod.visible=false; if(this.H) this.H.g.visible=false; this.dmg=[]; this.feed=[]; this.pops=[]; this.kick=null; this.zoom=1.35; this.cam.fov=38; this.cam.updateProjectionMatrix();
@@ -120,13 +123,14 @@ export class View {
     const g=this.g, me=g.me, fx=this.fx; uTime.value+=dt; let ii=0;
     for(const f of g.f){ const r=this.rigs.get(f); if(!f.alive){ if(r.g.visible===false) continue; r.ghost.visible=false; r.koT+=dt*1.25; r.g.position.x+=r.kx*dt; r.g.position.z+=r.kz*dt; r.g.position.y*=Math.exp(-7*dt); r.update(dt,{ko:r.koT}); const q=Math.max(0,(r.koT-.45)/.55); r.mat.userData.u.uFade.value=r.omat.userData.fade.value=q; if(r.koT>1) r.g.visible=false; continue; }
       const p=r.g.position, bl=g.blend??1; f.rx=p.x=f.px==null?f.x:f.px+(f.x-f.px)*bl; f.rz=p.z=f.pz==null?f.z:f.pz+(f.z-f.pz)*bl; p.y+=((f.float>0?1.35+Math.sin(uTime.value*4+f.i)*.12:-1.9*(r.dn||0))-p.y)*(1-Math.exp(-(f.float>0?5:32)*dt));
+      const on=g.over||Math.abs(p.x-this.look.x)<17&&Math.abs(p.z-this.look.z-1)<16; r.see(on); r.far=!on;
       let da=(f.face-(r.yaw??f.face))%6.2832; if(da>3.1416) da-=6.2832; if(da<-3.1416) da+=6.2832; r.yaw=(r.yaw??f.face)+da*(1-Math.exp(-(f.cd>.12||f.holding?26:15)*dt)); r.g.rotation.y=r.yaw;
       // how hard they are speeding up, felt as a lean
       if(dt>0){ const kk=1-Math.exp(-9*dt), ax=(f.vx-(r.ovx??f.vx))/dt, az=(f.vz-(r.ovz??f.vz))/dt; r.ovx=f.vx; r.ovz=f.vz; r.ax=(r.ax||0)+(Math.max(-60,Math.min(60,ax))-(r.ax||0))*kk; r.az=(r.az||0)+(Math.max(-60,Math.min(60,az))-(r.az||0))*kk; } const sn=Math.sin(r.yaw), cs=Math.cos(r.yaw), lf=(r.ax||0)*sn+(r.az||0)*cs, ls=(r.ax||0)*cs-(r.az||0)*sn;
       const v=Math.hypot(f.vx,f.vz), sp=v/5.2, back=v>.3?(f.vx*sn+f.vz*cs)/v:1; let tw=v>.6?Math.atan2(f.vx*cs-f.vz*sn,f.vx*sn+f.vz*cs):0; if(back<-.35) tw=tw>0?tw-3.1416:tw+3.1416; tw=Math.max(-1.15,Math.min(1.15,tw))*Math.min(1,v/3);
       r.update(f.freeze>0?dt*.05:dt,{spd:Math.min(1.15,sp),back,twist:tw,lx:Math.max(-.2,Math.min(.24,lf*.0075)),lz:Math.max(-.2,Math.min(.2,-ls*.0085)),charge:f.charge,dash:f.dash>0,stun:f.stun>0,dance:g.over&&g.mates(f,g.win)&&g.t-(g.overT||(g.overT=g.t))>.25});
       { // sinking into the ground, and fading out while hidden
-        r.down=Math.max(0,(r.down||0)-dt); r.dn=(r.dn||0)+((r.down>0?1:0)-(r.dn||0))*(1-Math.exp(-26*dt)); const mine=me&&(f===me||g.mates(f,me)), hid=f.hide>0?(mine?.45:.93):0; r.fd=(r.fd||0)+(hid-(r.fd||0))*(1-Math.exp(-9*dt)); if(r.fd>.004||r.fdw){ r.mat.userData.u.uFade.value=r.omat.userData.fade.value=r.fd>.004?r.fd:0; r.fdw=r.fd>.004; } r.ghost.visible=!(f.hide>0&&!mine);
+        r.down=Math.max(0,(r.down||0)-dt); r.dn=(r.dn||0)+((r.down>0?1:0)-(r.dn||0))*(1-Math.exp(-26*dt)); const mine=me&&(f===me||g.mates(f,me)), hid=f.hide>0?(mine?.45:.93):0; r.fd=(r.fd||0)+(hid-(r.fd||0))*(1-Math.exp(-9*dt)); if(r.fd>.004||r.fdw){ r.mat.userData.u.uFade.value=r.omat.userData.fade.value=r.fd>.004?r.fd:0; r.fdw=r.fd>.004; } r.ghost.visible=!r.far&&!(f.hide>0&&!mine);
         if(f.pois&&R()<dt*9) fx.p(f.x+(R()-.5)*.7,.7+R()*.9,f.z+(R()-.5)*.6,{sh:5,c:COL.toxic[0],c2:COL.toxic[1],size:.2,life:.6,vy:.9}); if(f.slick>0&&R()<dt*30) fx.p(f.x+(R()-.5)*.8,.2,f.z+(R()-.5)*.8,{sh:5,c:COL.toxic[R()*2|0],size:.3,life:.6,vy:3,grav:10}); if(f.armor>0&&R()<dt*14) fx.p(f.x+(R()-.5),.5+R()*1.3,f.z+(R()-.5)*.8,{sh:1,add:1,c:'#ffffff',size:.4,life:.25}); }
       const t=r.mat.userData.u.uTint.value; if(f.armor>0&&!(f.freeze>0)){ t[0]=.8;t[1]=.88;t[2]=1;t[3]=.5+.12*Math.sin(uTime.value*8); } else if(f.freeze>0){ t[0]=.55;t[1]=.88;t[2]=1;t[3]=.55; } else if(f.inv>.1&&f.surging>0){ const c=COL[f.el][1]; t[0]=c.r;t[1]=c.g;t[2]=c.b;t[3]=.35+.2*Math.sin(uTime.value*30); } else t[3]*=Math.exp(-13*dt);
       if(f.freeze>0&&ii<8){ const m=this.ices[ii++]; m.visible=true; m.position.set(f.x,1.02,f.z); m.rotation.y=f.face; m.scale.setScalar(f.d.big); }
@@ -164,4 +168,4 @@ export class View {
   screen(x,y,z){ V2.set(x,y,z).project(this.cam); return [(V2.x+1)/2*this.w,(1-V2.y)/2*this.h]; }
   ground(sx,sy){ V.set(sx/this.w*2-1,1-sy/this.h*2,.5).unproject(this.cam).sub(this.cam.position); const t=(.9-this.cam.position.y)/V.y; return [this.cam.position.x+V.x*t,this.cam.position.z+V.z*t]; }
 }
-function toonFlat(c){ return new T.MeshToonMaterial({color:c}); }
+function toonFlat(c){ return flat(c,{r:.32}); }

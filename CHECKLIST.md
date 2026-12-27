@@ -24,6 +24,44 @@ Order: **1 → 2 → 3 → 4 → 5** now. **6–9 wait** until the numbers say g
 
 ---
 
+## 🥊 STREET STATIC: do these soon (updated Dec 27, 2026)
+Goal: App Store → ads → a paid server for live matches, and $1,000 a month online.
+
+### A. Play the new version (5 min)
+- [ ] Close the game completely, open **playflingup.com/surge/** again, Low Power Mode off
+- [ ] Play one match in **Night Market**. Smooth or choppy?
+- [ ] Listen to a few fighters (Locker → tap a fighter → Try it). Tell Claude any voice you don't like, by name
+
+### B. Test the iPhone app on a free online Mac (10 min, then wait about 20)
+- [ ] Safari → **codemagic.io** → sign in with **GitHub**. If it asks for a card, stop and tell Claude
+- [ ] If fling-up is not in the list: **Add application** → **GitHub** → pick **fling-up** → any project type → **Finish**
+- [ ] Open fling-up → **Start new build** → branch **main** → workflow **Test iPhone app** → **Start new build**
+- [ ] When it ends, open the build, tap the step **Build and test on a virtual iPhone**, scroll to **RESULT** and screenshot it. Also send the pictures listed under Artifacts
+- [ ] Claude fixes anything that failed
+
+### C. First TikToks (15 min a day)
+- [ ] Bio: `playflingup.com/surge`
+- [ ] Control Center → **Screen Recording** → play one match → stop
+- [ ] Trim to the best 7 to 15 seconds, one line of text at the start, post. One a day
+- [ ] After a week, send Claude the view counts
+
+### D. First paying customer (the $1,000 a month plan)
+- [ ] Write down 10 small local businesses with no website or a bad one, and send Claude the types (barber, landscaper, cafe...)
+- [ ] Claude builds one sample site
+- [ ] Message or visit 5 a day and show the sample. Take payment before the site goes live
+
+### E. Apple Developer account (only after B passes, about $119 CAD plus tax a year)
+- [ ] Turn on two-factor for your Apple Account (Settings → your name → Sign-In & Security)
+- [ ] App Store → get **Apple Developer** → Account → sign in → **Enroll Now** → **Individual**
+- [ ] Use your legal name exactly as on your ID. That name shows on the App Store as the seller
+- [ ] Take the photo of your ID, pay, wait for Apple's email. Then tell Claude, for the next steps in `app/APPSTORE.md`
+
+### F. Dates to remember
+- [ ] **Jan 15, 2027:** if Poki has not answered about FLING UP!, tell Claude and we send it to CrazyGames
+- [ ] Cloudflare: auto-renew on for playflingup.com. GitHub and Cloudflare: 2-step sign-in on
+
+---
+
 ## ✅ Already done
 - [x] Game built: Daily Climb, Endless, zones, missions, mastery, shop, holidays, sound, settings
 - [x] Live at **playflingup.com** (auto-updates on every change)
